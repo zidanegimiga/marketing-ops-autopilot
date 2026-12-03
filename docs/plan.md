@@ -24,7 +24,8 @@ Four workflows and an operations console.
 website form ──HMAC──> n8n ──HMAC──> automation service ──> HubSpot, Slack, Buffer, Brevo
                                          │
                                          ├── model provider (Ollama by default)
-                                         └── Postgres: runs, dead letters, report table
+                                         └── Postgres: runs, dead letters, report table,
+                                             knowledge base (pgvector)
                                                   │
                                               console (reads runs, triggers resend)
 ```
@@ -59,9 +60,9 @@ Each step is one reviewed slice with its own tests.
 8. Operations console: run list, failure reasons, dead letters, resend, time saved.
 9. n8n workflow for lead follow-up, exported to `workflows/`.
 10. Weekly report: sample exports, report table, model summary, number check, Slack post, Google Sheet mirror, Looker Studio.
-11. Content repurposing: style guide, generation, Slack approval, Buffer scheduling.
-12. Reviews and support triage: classification, drafted reply, HubSpot history, themes into the report.
-13. Optional hosted model adapters (Groq or Gemini free tier), then the Anthropic adapter.
+11. Content repurposing: knowledge base in Postgres with pgvector, an embeddings port (Gemini and Ollama adapters), a retrieval evaluation; past approved posts retrieved by topic so new posts match the brand voice; generation, Slack approval, Buffer scheduling.
+12. Reviews and support triage: classification; policies, FAQs and similar past replies retrieved from the knowledge base, with the drafted reply citing its sources in Slack; HubSpot history; themes into the report.
+13. More hosted model adapters (Groq), then the Anthropic adapter. Gemini is already in.
 14. Demo polish: seed script, the HubSpot field-change failure scenario, recording notes in `.private/`.
 
 The lead follow-up and the console come first because they carry most of the video: a form submission, a Slack message within a minute, a broken run, a fix, a resend.

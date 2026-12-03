@@ -17,5 +17,17 @@ services:
       timeout: 3s
       retries: 10
 
+  # For Linux machines. On macOS run the Ollama app instead: Docker there has
+  # no GPU access, so models run several times slower. Only one of the two can
+  # use port 11434 at a time.
+  ollama:
+    image: ollama/ollama:0.40.19
+    profiles: ["ollama"]
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama-models:/root/.ollama
+
 volumes:
   postgres-data:
+  ollama-models:

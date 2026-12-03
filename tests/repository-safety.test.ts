@@ -67,7 +67,21 @@ describe("infra/docker-compose.yml", () => {
     expect(composeFile).toMatch(/POSTGRES_PASSWORD: \$\{POSTGRES_PASSWORD:\?/);
   });
 
-  it("binds Postgres to localhost only", () => {
-    expect(composeFile).toMatch(/- "127\.0\.0\.1:/);
+  it("binds every published port to localhost only", () => {
+    const portBindings = composeFile.match(/^\s+- "[^"]*:\d+"$/gm) ?? [];
+
+    expect(portBindings.length).toBeGreaterThanOrEqual(2);
+    for (const binding of portBindings) {
+      expect(binding.trim()).toMatch(/^- "127\.0\.0\.1:/);
+    }
+  });
+
+  it("pins every image to a version", () => {
+    const images = composeFile.match(/^\s+image: .+$/gm) ?? [];
+
+    expect(images.length).toBeGreaterThanOrEqual(2);
+    for (const image of images) {
+      expect(image).not.toMatch(/:latest$|image: [^:]+$/);
+    }
   });
 });

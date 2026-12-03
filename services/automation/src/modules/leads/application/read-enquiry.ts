@@ -3,15 +3,7 @@ import type {
   GenerateStructured,
   StructuredResult,
 } from "../../models/application/generate-structured.ts";
-
-export const serviceTypes = [
-  "roof_repair",
-  "roof_replacement",
-  "storm_damage",
-  "inspection",
-  "gutters",
-  "other",
-] as const;
+import { propertyTypes, serviceTypes } from "../domain/lead-vocabulary.ts";
 
 export const enquirySchema = z.object({
   name: z.string().nullable(),
@@ -19,6 +11,7 @@ export const enquirySchema = z.object({
   phone: z.string().nullable(),
   area: z.string().nullable(),
   service: z.enum(serviceTypes),
+  propertyType: z.enum(propertyTypes),
   urgent: z.boolean(),
 });
 
@@ -38,6 +31,9 @@ Return the sender's details as JSON.
   inspection: a check or report on a roof, including before a sale.
   gutters: gutters and downpipes.
   other: anything else, such as solar panels or skylights.
+- propertyType: commercial for businesses, warehouses, offices, schools, churches, hotels and
+  apartment blocks managed for a landlord; residential for homes the sender lives in or lets;
+  unknown when the message does not say.
 - urgent: false unless water is coming in now, the roof is open, or the sender asks for someone today.
   A request for a quote or a visit is not urgent.`;
 

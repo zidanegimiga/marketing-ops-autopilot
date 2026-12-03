@@ -12,6 +12,7 @@ const answer = {
   phone: "0712 000 431",
   area: "Kilimani",
   service: "storm_damage",
+  propertyType: "residential",
   urgent: true,
 };
 
@@ -33,6 +34,19 @@ describe("readEnquiry", () => {
     expect(system?.content).toContain("Halden Roofing & Exteriors");
     expect(system?.content).toContain("Nairobi, Kenya");
     expect(user).toEqual({ role: "user", content: message });
+  });
+
+  it("asks again when the property type is missing", async () => {
+    const { propertyType: _, ...withoutPropertyType } = answer;
+    const provider = createScriptedModelProvider([
+      JSON.stringify(withoutPropertyType),
+      JSON.stringify(answer),
+    ]);
+
+    const result = await createReadEnquiry(createGenerateStructured(provider))(message);
+
+    expect(result.attempts).toBe(2);
+    expect(provider.requests[1]?.messages.at(-1)?.content).toContain("- propertyType: ");
   });
 
   it("asks again when the service is not one of the known types", async () => {

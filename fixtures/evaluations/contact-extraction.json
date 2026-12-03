@@ -23,6 +23,7 @@
         { "field": "phone", "matches": "712\\D*000\\D*431$" },
         { "field": "area", "matches": "south b" },
         { "field": "service", "equals": "storm_damage" },
+        { "field": "propertyType", "equals": "residential" },
         { "field": "urgent", "equals": true }
       ]
     },
@@ -46,6 +47,7 @@
         { "field": "phone", "isNull": true },
         { "field": "area", "matches": "runda" },
         { "field": "service", "equals": "gutters" },
+        { "field": "propertyType", "equals": "residential" },
         { "field": "urgent", "equals": false }
       ]
     },
@@ -57,6 +59,7 @@
         { "field": "phone", "matches": "733\\D*000\\D*907$" },
         { "field": "area", "matches": "karen" },
         { "field": "service", "equals": "inspection" },
+        { "field": "propertyType", "equals": "residential" },
         { "field": "urgent", "equals": false }
       ]
     },
@@ -69,6 +72,7 @@
         { "field": "phone", "matches": "711\\D*000\\D*845$" },
         { "field": "area", "matches": "kitengela" },
         { "field": "service", "equals": "roof_replacement" },
+        { "field": "propertyType", "equals": "residential" },
         { "field": "urgent", "equals": false }
       ]
     },
@@ -104,6 +108,7 @@
         { "field": "phone", "matches": "700\\D*000\\D*613$" },
         { "field": "area", "matches": "industrial area" },
         { "field": "service", "equals": "roof_repair" },
+        { "field": "propertyType", "equals": "commercial" },
         { "field": "urgent", "equals": false }
       ]
     },
@@ -116,6 +121,7 @@
         { "field": "phone", "isNull": true },
         { "field": "area", "matches": "thika" },
         { "field": "service", "equals": "roof_replacement" },
+        { "field": "propertyType", "equals": "commercial" },
         { "field": "urgent", "equals": false }
       ]
     },
@@ -128,6 +134,7 @@
         { "field": "phone", "matches": "790\\D*000\\D*338$" },
         { "field": "area", "matches": "syokimau" },
         { "field": "service", "equals": "storm_damage" },
+        { "field": "propertyType", "equals": "residential" },
         { "field": "urgent", "equals": false }
       ]
     },

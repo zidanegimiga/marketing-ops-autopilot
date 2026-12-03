@@ -1,0 +1,20 @@
+# 0006. Invented business and data
+
+Date: 2026-12-03
+Status: Proposed
+
+## Context
+
+The demo needs believable data without using any real company or person.
+
+## Decision
+
+- The business is Halden Roofing & Exteriors, an invented roofing and gutter company in Denver, Colorado.
+- Sales reps: Marisol Vega (residential, south and east), Tom Brennan (residential, north and west), Dana Okafor (commercial).
+- Leads, reviews, support emails, ad exports and blog posts in `fixtures/` are written for this project. Email addresses use reserved domains such as `example.com` or invented domains that do not resolve.
+- Ad and analytics exports copy the column shape of the real platforms, never real figures.
+
+## Consequences
+
+- Lead follow-up is the headline workflow, since the business lives on inbound leads.
+- The weekly report covers one business, with lead source as the main breakdown.

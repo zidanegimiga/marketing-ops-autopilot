@@ -1,0 +1,203 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import type { NewRun, RunRepository } from "../application/run-repository.ts";
+
+// Behaviour every RunRepository adapter must share. Each adapter's test file
+// calls this with a factory that returns an empty repository.
+export function describeRunRepositoryContract(
+  adapterName: string,
+  createEmptyRepository: () => Promise<RunRepository>,
+): void {
+  describe(`${adapterName} run repository`, () => {
+    let repository: RunRepository;
+
+    const newLead: NewRun = {
+      workflow: "lead-follow-up",
+      triggerKey: "form-submission-41",
+      input: { email: "jordan@example.com", zip: "80205" },
+      startedAt: new Date("2026-12-07T15:00:00.000Z"),
+    };
+    const finishedAt = new Date("2026-12-07T15:00:42.000Z");
+
+    beforeEach(async () => {
+      repository = await createEmptyRepository();
+    });
+
+    async function startNewRun(overrides: Partial<NewRun> = {}): Promise<string> {
+      const { run } = await repository.startRun({ ...newLead, ...overrides });
+      return run.id;
+    }
+
+    describe("starting runs", () => {
+      it("records a new run as running with its input", async () => {
+        const started = await repository.startRun(newLead);
+
+        expect(started.alreadyExisted).toBe(false);
+        expect(started.run).toMatchObject({
+          workflow: "lead-follow-up",
+          triggerKey: "form-submission-41",
+          input: { email: "jordan@example.com", zip: "80205" },
+          status: "running",
+          failedStep: null,
+          failureReason: null,
+          minutesSaved: 0,
+          startedAt: newLead.startedAt,
+          finishedAt: null,
+        });
+        await expect(repository.findRun(started.run.id)).resolves.toEqual(started.run);
+      });
+
+      it("returns the existing run for a repeated trigger", async () => {
+        const first = await repository.startRun(newLead);
+
+        const second = await repository.startRun(newLead);
+
+        expect(second).toEqual({ run: first.run, alreadyExisted: true });
+      });
+
+      it("treats the same trigger key in another workflow as a new run", async () => {
+        const first = await repository.startRun(newLead);
+
+        const other = await repository.startRun({ ...newLead, workflow: "review-triage" });
+
+        expect(other.alreadyExisted).toBe(false);
+        expect(other.run.id).not.toBe(first.run.id);
+      });
+
+      it("finds nothing for an unknown run", async () => {
+        await expect(repository.findRun("00000000-0000-4000-8000-000000000000")).resolves.toBe(
+          undefined,
+        );
+      });
+    });
+
+    describe("steps", () => {
+      it("returns a succeeded step with its output", async () => {
+        const runId = await startNewRun();
+
+        await repository.recordStepSucceeded({
+          runId,
+          name: "create-contact",
+          idempotencyKey: `${runId}:create-contact`,
+          output: { contactId: "c-101" },
+          attempts: 2,
+        });
+
+        await expect(repository.findSucceededStep(runId, "create-contact")).resolves.toEqual({
+          runId,
+          name: "create-contact",
+          idempotencyKey: `${runId}:create-contact`,
+          status: "succeeded",
+          output: { contactId: "c-101" },
+          attempts: 2,
+          lastError: null,
+        });
+      });
+
+      it("does not return a failed step as succeeded", async () => {
+        const runId = await startNewRun();
+
+        await repository.recordStepFailed({
+          runId,
+          name: "create-deal",
+          idempotencyKey: `${runId}:create-deal`,
+          attempts: 1,
+          error: "Property 'lead_source' does not exist",
+        });
+
+        await expect(repository.findSucceededStep(runId, "create-deal")).resolves.toBeUndefined();
+      });
+
+      it("lets a failed step succeed later", async () => {
+        const runId = await startNewRun();
+        const step = { runId, name: "create-deal", idempotencyKey: `${runId}:create-deal` };
+        await repository.recordStepFailed({ ...step, attempts: 1, error: "bad field" });
+
+        await repository.recordStepSucceeded({ ...step, output: { dealId: "d-7" }, attempts: 1 });
+
+        await expect(repository.findSucceededStep(runId, "create-deal")).resolves.toMatchObject({
+          status: "succeeded",
+          output: { dealId: "d-7" },
+          lastError: null,
+        });
+      });
+
+      it("keeps steps of different runs apart", async () => {
+        const firstRunId = await startNewRun();
+        const secondRunId = await startNewRun({ triggerKey: "form-submission-42" });
+
+        await repository.recordStepSucceeded({
+          runId: firstRunId,
+          name: "create-contact",
+          idempotencyKey: `${firstRunId}:create-contact`,
+          output: "first",
+          attempts: 1,
+        });
+
+        await expect(
+          repository.findSucceededStep(secondRunId, "create-contact"),
+        ).resolves.toBeUndefined();
+      });
+    });
+
+    describe("finishing runs", () => {
+      it("marks a run succeeded with the minutes saved", async () => {
+        const runId = await startNewRun();
+
+        await repository.markSucceeded(runId, 12, finishedAt);
+
+        await expect(repository.findRun(runId)).resolves.toMatchObject({
+          status: "succeeded",
+          minutesSaved: 12,
+          finishedAt,
+        });
+      });
+
+      it("moves a run to the dead-letter list and lists newest first", async () => {
+        const olderRunId = await startNewRun();
+        const newerRunId = await startNewRun({
+          triggerKey: "form-submission-42",
+          startedAt: new Date("2026-12-07T16:00:00.000Z"),
+        });
+
+        await repository.moveToDeadLetters(olderRunId, {
+          failedStep: "create-deal",
+          reason: "Property 'lead_source' does not exist",
+          finishedAt,
+        });
+        await repository.moveToDeadLetters(newerRunId, {
+          failedStep: null,
+          reason: "invalid input",
+          finishedAt,
+        });
+
+        const deadLetters = await repository.listDeadLetters();
+        expect(deadLetters.map((run) => run.id)).toEqual([newerRunId, olderRunId]);
+        expect(deadLetters[1]).toMatchObject({
+          status: "dead_lettered",
+          failedStep: "create-deal",
+          failureReason: "Property 'lead_source' does not exist",
+          finishedAt,
+        });
+      });
+
+      it("clears the failure when a run is marked running again", async () => {
+        const runId = await startNewRun();
+        await repository.moveToDeadLetters(runId, {
+          failedStep: "create-deal",
+          reason: "bad field",
+          finishedAt,
+        });
+
+        await repository.markRunning(runId);
+
+        await expect(repository.findRun(runId)).resolves.toMatchObject({
+          status: "running",
+          failedStep: null,
+          failureReason: null,
+          finishedAt: null,
+        });
+        await expect(repository.listDeadLetters()).resolves.toEqual([]);
+      });
+    });
+  });
+}

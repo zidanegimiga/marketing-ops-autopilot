@@ -12,6 +12,9 @@ const environmentVariablesSchema = z.object({
   RUN_STORE: z.enum(["postgres", "memory"]).default("postgres"),
   DATABASE_URL: postgresUrl.optional(),
   DATABASE_POOL_SIZE: z.coerce.number().int().min(1).max(50).default(10),
+  WEBHOOK_SIGNING_SECRET: z
+    .string({ error: "is required" })
+    .min(32, { error: "must be at least 32 characters" }),
 });
 
 type EnvironmentVariables = z.output<typeof environmentVariablesSchema>;
@@ -44,6 +47,9 @@ export const configurationSchema = environmentVariablesSchema.transform((variabl
     },
     logLevel: variables.LOG_LEVEL,
     runStore,
+    webhooks: {
+      signingSecret: variables.WEBHOOK_SIGNING_SECRET,
+    },
   };
 });
 

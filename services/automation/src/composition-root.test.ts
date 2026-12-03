@@ -4,7 +4,12 @@ import { loadConfiguration } from "./configuration/load-configuration.ts";
 
 function buildWith(environmentVariables: Record<string, string>) {
   return buildAutomationService(
-    loadConfiguration({ NODE_ENV: "test", LOG_LEVEL: "silent", ...environmentVariables }),
+    loadConfiguration({
+      NODE_ENV: "test",
+      LOG_LEVEL: "silent",
+      WEBHOOK_SIGNING_SECRET: "test-signing-secret-0123456789abcdef",
+      ...environmentVariables,
+    }),
   );
 }
 

@@ -16,6 +16,7 @@
     "dev:automation": "pnpm --filter @autopilot/automation dev",
     "migrate": "pnpm --filter @autopilot/automation migrate",
     "send-webhook": "pnpm --filter @autopilot/automation send-webhook",
+    "evaluate": "pnpm --filter @autopilot/automation evaluate",
     "db:up": "docker compose --file infra/docker-compose.yml --env-file .env up --detach --wait",
     "db:down": "docker compose --file infra/docker-compose.yml --env-file .env down"
   },

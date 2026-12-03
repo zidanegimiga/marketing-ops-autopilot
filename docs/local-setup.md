@@ -1,0 +1,69 @@
+# Local setup
+
+## Requirements
+
+- Node 22 or later and pnpm 10 (`corepack enable` sets up the pinned version)
+- Docker, for Postgres
+- Ollama, for the AI steps: the desktop app on macOS and Windows, or the `ollama` Compose profile on Linux
+
+## First run
+
+```bash
+pnpm install
+cp .env.example .env
+```
+
+Fill in the empty values in `.env`:
+
+- `POSTGRES_PASSWORD`: any local password.
+- `DATABASE_URL`: `postgres://autopilot:<password>@127.0.0.1:5432/autopilot`.
+- `WEBHOOK_SIGNING_SECRET`: the output of `openssl rand -hex 32`.
+
+Then start Postgres, create the tables and run the service:
+
+```bash
+pnpm db:up
+pnpm migrate
+pnpm dev:automation
+```
+
+`curl http://127.0.0.1:3000/health` answers 200 once the database is reachable.
+
+To run without Postgres, set `RUN_STORE=memory`. Runs are then lost when the service stops.
+
+## Model
+
+Pull the model named in `OLLAMA_MODEL` once:
+
+```bash
+ollama pull qwen2.5:7b
+```
+
+On Linux without the desktop app, start Ollama in Docker and pull the model inside it:
+
+```bash
+docker compose --file infra/docker-compose.yml --profile ollama up --detach ollama
+docker compose --file infra/docker-compose.yml exec ollama ollama pull qwen2.5:7b
+```
+
+The first request after Ollama starts loads the model into memory and can take a minute. `MODEL_TIMEOUT_SECONDS` allows for that.
+
+## Checks
+
+| Command | What it runs | Needs |
+| --- | --- | --- |
+| `pnpm check` | Biome, TypeScript, unit tests | nothing |
+| `pnpm test:integration` | Postgres repository tests | Postgres |
+| `pnpm evaluate` | Evaluations of the AI steps against the configured model | Ollama and the model |
+
+`pnpm evaluate contact-extraction` runs a single evaluation. Each case prints pass or FAIL with its time, failed checks are listed under the case, and the command exits non-zero when an evaluation falls below its threshold. Cases live in `fixtures/evaluations/`.
+
+## Sending a test webhook
+
+With the service running:
+
+```bash
+pnpm send-webhook <workflow> path/to/payload.json
+```
+
+The script signs the body with `WEBHOOK_SIGNING_SECRET` the same way n8n does.

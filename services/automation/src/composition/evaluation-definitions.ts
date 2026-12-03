@@ -1,0 +1,19 @@
+import type { EvaluationDefinition } from "../modules/evaluations/application/evaluation-definition.ts";
+import { createContactExtractionEvaluation } from "../modules/leads/application/contact-extraction-evaluation.ts";
+import { createReadEnquiry } from "../modules/leads/application/read-enquiry.ts";
+import type { GenerateStructured } from "../modules/models/application/generate-structured.ts";
+
+export interface EvaluationDependencies {
+  readonly generateStructured: GenerateStructured;
+}
+
+// Every AI step with an evaluation. A fixture file names the evaluation it
+// belongs to; the evaluation command matches them up by that name.
+export function createEvaluationDefinitions({
+  generateStructured,
+}: EvaluationDependencies): ReadonlyMap<string, EvaluationDefinition> {
+  const definitions: EvaluationDefinition[] = [
+    createContactExtractionEvaluation(createReadEnquiry(generateStructured)),
+  ];
+  return new Map(definitions.map((definition) => [definition.name, definition]));
+}

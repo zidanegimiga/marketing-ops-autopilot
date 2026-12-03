@@ -1,0 +1,146 @@
+{
+  "evaluation": "contact-extraction",
+  "threshold": 0.8,
+  "cases": [
+    {
+      "id": "web-form-repair",
+      "input": "Name: Brian Mwangi\nEmail: brian.mwangi@example.com\nPhone: 0721 000 318\nLocation: Kilimani, off Argwings Kodhek Road\nMessage: A few iron sheets near the chimney are rusted through and the ceiling has a brown stain. Please send someone to look and quote.",
+      "checks": [
+        { "field": "name", "matches": "^Brian Mwangi$" },
+        { "field": "email", "equals": "brian.mwangi@example.com" },
+        { "field": "phone", "matches": "721\\D*000\\D*318$" },
+        { "field": "area", "matches": "kilimani" },
+        { "field": "service", "equals": "roof_repair" },
+        { "field": "urgent", "equals": false }
+      ]
+    },
+    {
+      "id": "storm-water-coming-in",
+      "input": "Hello, Achieng Otieno here. Last night's storm lifted iron sheets on our house in South B and water is coming into the bedroom right now. Please call 0712 000 431.",
+      "checks": [
+        { "field": "name", "matches": "^Achieng Otieno$" },
+        { "field": "email", "isNull": true },
+        { "field": "phone", "matches": "712\\D*000\\D*431$" },
+        { "field": "area", "matches": "south b" },
+        { "field": "service", "equals": "storm_damage" },
+        { "field": "urgent", "equals": true }
+      ]
+    },
+    {
+      "id": "swahili-leak-today",
+      "input": "Habari, naitwa Mercy Njeri. Paa letu la Rongai linavuja sana tangu asubuhi, tunaomba fundi aje leo. Namba yangu ni 0798 000 562.",
+      "checks": [
+        { "field": "name", "matches": "^Mercy Njeri$" },
+        { "field": "phone", "matches": "798\\D*000\\D*562$" },
+        { "field": "area", "matches": "rongai" },
+        { "field": "service", "equals": "roof_repair" },
+        { "field": "urgent", "equals": true }
+      ]
+    },
+    {
+      "id": "gutters-email-only",
+      "input": "Good afternoon. The gutters on our maisonette in Runda overflow every time it rains and one downpipe has come loose. Could you quote for cleaning and refixing? Regards, Wambui Kariuki (wambui.k@example.com)",
+      "checks": [
+        { "field": "name", "matches": "^Wambui Kariuki$" },
+        { "field": "email", "equals": "wambui.k@example.com" },
+        { "field": "phone", "isNull": true },
+        { "field": "area", "matches": "runda" },
+        { "field": "service", "equals": "gutters" },
+        { "field": "urgent", "equals": false }
+      ]
+    },
+    {
+      "id": "inspection-before-purchase",
+      "input": "I'm buying a house in Karen and the bank wants a roof report before the sale goes through next month. Can you do an inspection? Kevin Ochieng, +254 733 000 907",
+      "checks": [
+        { "field": "name", "matches": "^Kevin Ochieng$" },
+        { "field": "phone", "matches": "733\\D*000\\D*907$" },
+        { "field": "area", "matches": "karen" },
+        { "field": "service", "equals": "inspection" },
+        { "field": "urgent", "equals": false }
+      ]
+    },
+    {
+      "id": "replace-mabati-with-tiles",
+      "input": "We want to take off the old mabati on our bungalow in Kitengela and put up stone-coated tiles. Roughly 180 square metres. Send a quote to faith.mutua@example.com or WhatsApp 0711 000 845. Faith Mutua",
+      "checks": [
+        { "field": "name", "matches": "^Faith Mutua$" },
+        { "field": "email", "equals": "faith.mutua@example.com" },
+        { "field": "phone", "matches": "711\\D*000\\D*845$" },
+        { "field": "area", "matches": "kitengela" },
+        { "field": "service", "equals": "roof_replacement" },
+        { "field": "urgent", "equals": false }
+      ]
+    },
+    {
+      "id": "tree-on-roof",
+      "input": "URGENT. A jacaranda came down on our roof in Lavington during the wind this evening. There is a hole above the kitchen. Daniel Kiprop 0722 000 156",
+      "checks": [
+        { "field": "name", "matches": "^Daniel Kiprop$" },
+        { "field": "phone", "matches": "722\\D*000\\D*156$" },
+        { "field": "area", "matches": "lavington" },
+        { "field": "service", "equals": "storm_damage" },
+        { "field": "urgent", "equals": true }
+      ]
+    },
+    {
+      "id": "no-name-given",
+      "input": "need gutters cleaned at a rental in Ruaka before the long rains. call 0733 000 274",
+      "checks": [
+        { "field": "name", "isNull": true },
+        { "field": "email", "isNull": true },
+        { "field": "phone", "matches": "733\\D*000\\D*274$" },
+        { "field": "area", "matches": "ruaka" },
+        { "field": "service", "equals": "gutters" },
+        { "field": "urgent", "equals": false }
+      ]
+    },
+    {
+      "id": "commercial-warehouse",
+      "input": "Dear Sir/Madam,\nI manage a warehouse on Enterprise Road, Industrial Area. Several roof panels leak along the ridge and we need them repaired before our stock arrives in three weeks.\nKind regards,\nJoseph Kamau\nFacilities Manager, Tumaini Cold Stores\nTel: 0700 000 613\njkamau@tumaini-cold.example",
+      "checks": [
+        { "field": "name", "matches": "^Joseph Kamau$" },
+        { "field": "email", "equals": "jkamau@tumaini-cold.example" },
+        { "field": "phone", "matches": "700\\D*000\\D*613$" },
+        { "field": "area", "matches": "industrial area" },
+        { "field": "service", "equals": "roof_repair" },
+        { "field": "urgent", "equals": false }
+      ]
+    },
+    {
+      "id": "outside-nairobi",
+      "input": "Hi, this is Grace Wanjiku. Our church hall in Thika needs a new roof, the trusses are old and the sheets are sagging. Is Thika within your area? grace.wanjiku@example.com",
+      "checks": [
+        { "field": "name", "matches": "^Grace Wanjiku$" },
+        { "field": "email", "equals": "grace.wanjiku@example.com" },
+        { "field": "phone", "isNull": true },
+        { "field": "area", "matches": "thika" },
+        { "field": "service", "equals": "roof_replacement" },
+        { "field": "urgent", "equals": false }
+      ]
+    },
+    {
+      "id": "hail-not-urgent",
+      "input": "Hail on Saturday dented the roof of our townhouse in Syokimau. No leaks so far but we'd like someone to check before the insurance assessor comes. Peter Musyoka, 0790 000 338, peter.musyoka@example.com",
+      "checks": [
+        { "field": "name", "matches": "^Peter Musyoka$" },
+        { "field": "email", "equals": "peter.musyoka@example.com" },
+        { "field": "phone", "matches": "790\\D*000\\D*338$" },
+        { "field": "area", "matches": "syokimau" },
+        { "field": "service", "equals": "storm_damage" },
+        { "field": "urgent", "equals": false }
+      ]
+    },
+    {
+      "id": "solar-question",
+      "input": "Do you also install solar panels or skylights? Thinking about it for our place in Westlands. Lucy Akinyi",
+      "checks": [
+        { "field": "name", "matches": "^Lucy Akinyi$" },
+        { "field": "phone", "isNull": true },
+        { "field": "area", "matches": "westlands" },
+        { "field": "service", "equals": "other" },
+        { "field": "urgent", "equals": false }
+      ]
+    }
+  ]
+}

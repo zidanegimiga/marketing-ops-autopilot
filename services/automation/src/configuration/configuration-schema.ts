@@ -24,6 +24,8 @@ const environmentVariablesSchema = z.object({
     .string({ error: "is required" })
     .min(32, { error: "must be at least 32 characters" }),
   ...modelVariablesSchema.shape,
+  LEAD_SCORING: z.enum(["weighted", "urgent-first"]).default("weighted"),
+  LEAD_ROUTING: z.enum(["territory", "single-rep"]).default("territory"),
 });
 
 type EnvironmentVariables = z.output<typeof environmentVariablesSchema>;
@@ -38,6 +40,11 @@ export interface ModelConfiguration {
   readonly baseUrl: string;
   readonly model: string;
   readonly timeoutMilliseconds: number;
+}
+
+export interface LeadConfiguration {
+  readonly scoring: "weighted" | "urgent-first";
+  readonly routing: "territory" | "single-rep";
 }
 
 export type RunStoreConfiguration =
@@ -67,6 +74,7 @@ export const configurationSchema = environmentVariablesSchema.transform((variabl
       signingSecret: variables.WEBHOOK_SIGNING_SECRET,
     },
     model: toModelConfiguration(variables),
+    leads: { scoring: variables.LEAD_SCORING, routing: variables.LEAD_ROUTING },
   };
 });
 

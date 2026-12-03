@@ -35,6 +35,7 @@ describe("loadConfiguration", () => {
         model: "qwen2.5:7b",
         timeoutMilliseconds: 120_000,
       },
+      leads: { scoring: "weighted", routing: "territory" },
     });
   });
 
@@ -61,6 +62,7 @@ describe("loadConfiguration", () => {
         model: "qwen2.5:7b",
         timeoutMilliseconds: 120_000,
       },
+      leads: { scoring: "weighted", routing: "territory" },
     });
   });
 
@@ -206,6 +208,27 @@ describe("loadConfiguration", () => {
 
       expect(error.issues).toEqual([expect.stringMatching(/^OLLAMA_BASE_URL: /)]);
     });
+  });
+});
+
+describe("lead strategies", () => {
+  it("reads the scoring and routing strategies", () => {
+    const { leads } = loadConfiguration({
+      ...required,
+      RUN_STORE: "memory",
+      LEAD_SCORING: "urgent-first",
+      LEAD_ROUTING: "single-rep",
+    });
+
+    expect(leads).toEqual({ scoring: "urgent-first", routing: "single-rep" });
+  });
+
+  it("refuses a strategy it does not know", () => {
+    const error = captureConfigurationError(() =>
+      loadConfiguration({ ...required, RUN_STORE: "memory", LEAD_ROUTING: "random" }),
+    );
+
+    expect(error.issues).toEqual([expect.stringMatching(/^LEAD_ROUTING: /)]);
   });
 });
 

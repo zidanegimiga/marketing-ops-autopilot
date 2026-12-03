@@ -6,6 +6,7 @@
     "dev": "node --env-file-if-exists=../../.env --watch src/main.ts",
     "start": "node --env-file-if-exists=../../.env src/main.ts",
     "migrate": "node --env-file-if-exists=../../.env src/migrate.ts",
+    "send-webhook": "node --env-file-if-exists=../../.env src/tools/send-signed-webhook.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts"

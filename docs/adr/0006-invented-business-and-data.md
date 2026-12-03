@@ -10,7 +10,7 @@ The demo needs believable data without using any real company or person.
 ## Decision
 
 - The business is Halden Roofing & Exteriors, an invented roofing and gutter company in Nairobi, Kenya.
-- Sales reps: Marisol Vega (residential, south and east), Tom Brennan (residential, north and west), Dana Okafor (commercial).
+- Sales team: Njeri Wambugu (residential, west and north), Collins Odhiambo (residential, east and south), Halima Abdi (sales lead, commercial work and anything outside a territory).
 - Leads, reviews, support emails, ad exports and blog posts in `fixtures/` are written for this project. Email addresses use reserved domains such as `example.com` or invented domains that do not resolve. Phone numbers follow the Kenyan mobile format with `000` as the middle block, for example `0712 000 431`.
 - Ad and analytics exports copy the column shape of the real platforms, never real figures.
 

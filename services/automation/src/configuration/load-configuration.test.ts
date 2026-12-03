@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { ConfigurationError, loadConfiguration } from "./load-configuration.ts";
+import {
+  ConfigurationError,
+  loadConfiguration,
+  loadModelConfiguration,
+} from "./load-configuration.ts";
 
 const databaseUrl = "postgres://autopilot:local-only@127.0.0.1:5432/autopilot";
 const signingSecret = "test-signing-secret-0123456789abcdef";
@@ -25,6 +29,12 @@ describe("loadConfiguration", () => {
       logLevel: "info",
       runStore: { adapter: "postgres", database: { url: databaseUrl, poolSize: 10 } },
       webhooks: { signingSecret },
+      model: {
+        adapter: "ollama",
+        baseUrl: "http://127.0.0.1:11434",
+        model: "qwen2.5:7b",
+        timeoutMilliseconds: 120_000,
+      },
     });
   });
 
@@ -45,6 +55,12 @@ describe("loadConfiguration", () => {
       logLevel: "warn",
       runStore: { adapter: "postgres", database: { url: databaseUrl, poolSize: 4 } },
       webhooks: { signingSecret },
+      model: {
+        adapter: "ollama",
+        baseUrl: "http://127.0.0.1:11434",
+        model: "qwen2.5:7b",
+        timeoutMilliseconds: 120_000,
+      },
     });
   });
 
@@ -155,5 +171,59 @@ describe("loadConfiguration", () => {
       expect(error.issues).toEqual(["WEBHOOK_SIGNING_SECRET: must be at least 32 characters"]);
       expect(error.message).not.toContain(shortSecret);
     });
+  });
+
+  describe("model", () => {
+    it("reads the Ollama settings", () => {
+      const { model } = loadConfiguration({
+        ...required,
+        RUN_STORE: "memory",
+        OLLAMA_BASE_URL: "http://192.168.1.20:11434",
+        OLLAMA_MODEL: "llama3.2:3b",
+        MODEL_TIMEOUT_SECONDS: "30",
+      });
+
+      expect(model).toEqual({
+        adapter: "ollama",
+        baseUrl: "http://192.168.1.20:11434",
+        model: "llama3.2:3b",
+        timeoutMilliseconds: 30_000,
+      });
+    });
+
+    it("refuses a provider it has no adapter for", () => {
+      const error = captureConfigurationError(() =>
+        loadConfiguration({ ...required, RUN_STORE: "memory", MODEL_PROVIDER: "openai" }),
+      );
+
+      expect(error.issues).toEqual([expect.stringMatching(/^MODEL_PROVIDER: /)]);
+    });
+
+    it("refuses a base URL that is not http", () => {
+      const error = captureConfigurationError(() =>
+        loadConfiguration({ ...required, RUN_STORE: "memory", OLLAMA_BASE_URL: "ftp://models" }),
+      );
+
+      expect(error.issues).toEqual([expect.stringMatching(/^OLLAMA_BASE_URL: /)]);
+    });
+  });
+});
+
+describe("loadModelConfiguration", () => {
+  it("reads the model settings without a webhook secret or database", () => {
+    expect(loadModelConfiguration({ OLLAMA_MODEL: "llama3.2:3b" })).toEqual({
+      adapter: "ollama",
+      baseUrl: "http://127.0.0.1:11434",
+      model: "llama3.2:3b",
+      timeoutMilliseconds: 120_000,
+    });
+  });
+
+  it("reports invalid model settings by name", () => {
+    const error = captureConfigurationError(() =>
+      loadModelConfiguration({ MODEL_TIMEOUT_SECONDS: "0" }),
+    );
+
+    expect(error.issues).toEqual([expect.stringMatching(/^MODEL_TIMEOUT_SECONDS: /)]);
   });
 });

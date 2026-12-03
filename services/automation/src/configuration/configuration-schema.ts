@@ -4,6 +4,14 @@ const logLevels = ["fatal", "error", "warn", "info", "debug", "trace", "silent"]
 
 const postgresUrl = z.url({ protocol: /^postgres(ql)?$/, error: "must be a postgres:// URL" });
 
+const modelVariablesSchema = z.object({
+  MODEL_PROVIDER: z.enum(["ollama"]).default("ollama"),
+  OLLAMA_BASE_URL: z.url({ protocol: /^https?$/ }).default("http://127.0.0.1:11434"),
+  OLLAMA_MODEL: z.string().min(1).default("qwen2.5:7b"),
+  // The first call after Ollama starts also loads the model, which can take a while.
+  MODEL_TIMEOUT_SECONDS: z.coerce.number().int().min(1).max(600).default(120),
+});
+
 const environmentVariablesSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   HTTP_HOST: z.string().min(1).default("127.0.0.1"),
@@ -15,6 +23,7 @@ const environmentVariablesSchema = z.object({
   WEBHOOK_SIGNING_SECRET: z
     .string({ error: "is required" })
     .min(32, { error: "must be at least 32 characters" }),
+  ...modelVariablesSchema.shape,
 });
 
 type EnvironmentVariables = z.output<typeof environmentVariablesSchema>;
@@ -22,6 +31,13 @@ type EnvironmentVariables = z.output<typeof environmentVariablesSchema>;
 export interface DatabaseConfiguration {
   readonly url: string;
   readonly poolSize: number;
+}
+
+export interface ModelConfiguration {
+  readonly adapter: "ollama";
+  readonly baseUrl: string;
+  readonly model: string;
+  readonly timeoutMilliseconds: number;
 }
 
 export type RunStoreConfiguration =
@@ -50,6 +66,7 @@ export const configurationSchema = environmentVariablesSchema.transform((variabl
     webhooks: {
       signingSecret: variables.WEBHOOK_SIGNING_SECRET,
     },
+    model: toModelConfiguration(variables),
   };
 });
 
@@ -68,4 +85,19 @@ function toRunStoreConfiguration(
   };
 }
 
+function toModelConfiguration(
+  variables: z.output<typeof modelVariablesSchema>,
+): ModelConfiguration {
+  return {
+    adapter: variables.MODEL_PROVIDER,
+    baseUrl: variables.OLLAMA_BASE_URL,
+    model: variables.OLLAMA_MODEL,
+    timeoutMilliseconds: variables.MODEL_TIMEOUT_SECONDS * 1000,
+  };
+}
+
 export type Configuration = z.output<typeof configurationSchema>;
+
+// Tools that only call the model, such as the evaluation command, read just
+// these settings so they run without a database or webhook secret.
+export const modelConfigurationSchema = modelVariablesSchema.transform(toModelConfiguration);

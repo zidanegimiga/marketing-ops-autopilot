@@ -1,5 +1,10 @@
 import type { z } from "zod";
-import { type Configuration, configurationSchema } from "./configuration-schema.ts";
+import {
+  type Configuration,
+  configurationSchema,
+  type ModelConfiguration,
+  modelConfigurationSchema,
+} from "./configuration-schema.ts";
 
 export type EnvironmentVariables = Readonly<Record<string, string | undefined>>;
 
@@ -14,7 +19,20 @@ export class ConfigurationError extends Error {
 }
 
 export function loadConfiguration(environmentVariables: EnvironmentVariables): Configuration {
-  const result = configurationSchema.safeParse(withoutEmptyValues(environmentVariables));
+  return parseOrThrow(configurationSchema, environmentVariables);
+}
+
+export function loadModelConfiguration(
+  environmentVariables: EnvironmentVariables,
+): ModelConfiguration {
+  return parseOrThrow(modelConfigurationSchema, environmentVariables);
+}
+
+function parseOrThrow<Output>(
+  schema: z.ZodType<Output>,
+  environmentVariables: EnvironmentVariables,
+): Output {
+  const result = schema.safeParse(withoutEmptyValues(environmentVariables));
   if (!result.success) {
     throw new ConfigurationError(result.error.issues.map(describeIssue));
   }

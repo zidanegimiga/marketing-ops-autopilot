@@ -4,7 +4,7 @@ import { loadConfiguration } from "./configuration/load-configuration.ts";
 
 describe("buildAutomationService", () => {
   const service = buildAutomationService(
-    loadConfiguration({ NODE_ENV: "test", LOG_LEVEL: "silent" }),
+    loadConfiguration({ NODE_ENV: "test", LOG_LEVEL: "silent", RUN_STORE: "memory" }),
   );
 
   afterAll(async () => {

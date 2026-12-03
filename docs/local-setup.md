@@ -33,7 +33,14 @@ To run without Postgres, set `RUN_STORE=memory`. Runs are then lost when the ser
 
 ## Model
 
-Pull the model named in `OLLAMA_MODEL` once:
+The AI steps use Ollama by default. To use Gemini instead, set these in `.env`:
+
+```bash
+MODEL_PROVIDER=gemini
+GEMINI_API_KEY=<your key from https://aistudio.google.com/apikey>
+```
+
+For Ollama, pull the model named in `OLLAMA_MODEL` once:
 
 ```bash
 ollama pull qwen2.5:7b
@@ -54,7 +61,7 @@ The first request after Ollama starts loads the model into memory and can take a
 | --- | --- | --- |
 | `pnpm check` | Biome, TypeScript, unit tests | nothing |
 | `pnpm test:integration` | Postgres repository tests | Postgres |
-| `pnpm evaluate` | Evaluations of the AI steps against the configured model | Ollama and the model |
+| `pnpm evaluate` | Evaluations of the AI steps against the configured model | Ollama and the model, or a Gemini key |
 
 `pnpm evaluate contact-extraction` runs a single evaluation. Each case prints pass or FAIL with its time, failed checks are listed under the case, and the command exits non-zero when an evaluation falls below its threshold. Cases live in `fixtures/evaluations/`.
 

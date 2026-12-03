@@ -5,9 +5,11 @@ const logLevels = ["fatal", "error", "warn", "info", "debug", "trace", "silent"]
 const postgresUrl = z.url({ protocol: /^postgres(ql)?$/, error: "must be a postgres:// URL" });
 
 const modelVariablesSchema = z.object({
-  MODEL_PROVIDER: z.enum(["ollama"]).default("ollama"),
+  MODEL_PROVIDER: z.enum(["ollama", "gemini"]).default("ollama"),
   OLLAMA_BASE_URL: z.url({ protocol: /^https?$/ }).default("http://127.0.0.1:11434"),
   OLLAMA_MODEL: z.string().min(1).default("qwen2.5:7b"),
+  GEMINI_API_KEY: z.string().min(1).optional(),
+  GEMINI_MODEL: z.string().min(1).default("gemini-3.5-flash-lite"),
   // The first call after Ollama starts also loads the model, which can take a while.
   MODEL_TIMEOUT_SECONDS: z.coerce.number().int().min(1).max(600).default(120),
 });
@@ -29,18 +31,26 @@ const environmentVariablesSchema = z.object({
 });
 
 type EnvironmentVariables = z.output<typeof environmentVariablesSchema>;
+type ModelVariables = z.output<typeof modelVariablesSchema>;
 
 export interface DatabaseConfiguration {
   readonly url: string;
   readonly poolSize: number;
 }
 
-export interface ModelConfiguration {
-  readonly adapter: "ollama";
-  readonly baseUrl: string;
-  readonly model: string;
-  readonly timeoutMilliseconds: number;
-}
+export type ModelConfiguration =
+  | {
+      readonly adapter: "ollama";
+      readonly baseUrl: string;
+      readonly model: string;
+      readonly timeoutMilliseconds: number;
+    }
+  | {
+      readonly adapter: "gemini";
+      readonly apiKey: string;
+      readonly model: string;
+      readonly timeoutMilliseconds: number;
+    };
 
 export interface LeadConfiguration {
   readonly scoring: "weighted" | "urgent-first";
@@ -54,12 +64,13 @@ export type RunStoreConfiguration =
 export const configurationSchema = environmentVariablesSchema.transform((variables, context) => {
   const runStore = toRunStoreConfiguration(variables);
   if (runStore === undefined) {
-    context.issues.push({
-      code: "custom",
-      path: ["DATABASE_URL"],
-      message: "is required when RUN_STORE is postgres",
-      input: undefined,
-    });
+    context.issues.push(missing("DATABASE_URL", "is required when RUN_STORE is postgres"));
+  }
+  const model = toModelConfiguration(variables);
+  if (model === undefined) {
+    context.issues.push(missing("GEMINI_API_KEY", "is required when MODEL_PROVIDER is gemini"));
+  }
+  if (runStore === undefined || model === undefined) {
     return z.NEVER;
   }
   return {
@@ -73,7 +84,7 @@ export const configurationSchema = environmentVariablesSchema.transform((variabl
     webhooks: {
       signingSecret: variables.WEBHOOK_SIGNING_SECRET,
     },
-    model: toModelConfiguration(variables),
+    model,
     leads: { scoring: variables.LEAD_SCORING, routing: variables.LEAD_ROUTING },
   };
 });
@@ -93,19 +104,40 @@ function toRunStoreConfiguration(
   };
 }
 
-function toModelConfiguration(
-  variables: z.output<typeof modelVariablesSchema>,
-): ModelConfiguration {
+function toModelConfiguration(variables: ModelVariables): ModelConfiguration | undefined {
+  const timeoutMilliseconds = variables.MODEL_TIMEOUT_SECONDS * 1000;
+  if (variables.MODEL_PROVIDER === "ollama") {
+    return {
+      adapter: "ollama",
+      baseUrl: variables.OLLAMA_BASE_URL,
+      model: variables.OLLAMA_MODEL,
+      timeoutMilliseconds,
+    };
+  }
+  if (variables.GEMINI_API_KEY === undefined) {
+    return undefined;
+  }
   return {
-    adapter: variables.MODEL_PROVIDER,
-    baseUrl: variables.OLLAMA_BASE_URL,
-    model: variables.OLLAMA_MODEL,
-    timeoutMilliseconds: variables.MODEL_TIMEOUT_SECONDS * 1000,
+    adapter: "gemini",
+    apiKey: variables.GEMINI_API_KEY,
+    model: variables.GEMINI_MODEL,
+    timeoutMilliseconds,
   };
+}
+
+function missing(variable: string, message: string): z.core.$ZodRawIssue {
+  return { code: "custom", path: [variable], message, input: undefined };
 }
 
 export type Configuration = z.output<typeof configurationSchema>;
 
 // Tools that only call the model, such as the evaluation command, read just
 // these settings so they run without a database or webhook secret.
-export const modelConfigurationSchema = modelVariablesSchema.transform(toModelConfiguration);
+export const modelConfigurationSchema = modelVariablesSchema.transform((variables, context) => {
+  const model = toModelConfiguration(variables);
+  if (model === undefined) {
+    context.issues.push(missing("GEMINI_API_KEY", "is required when MODEL_PROVIDER is gemini"));
+    return z.NEVER;
+  }
+  return model;
+});

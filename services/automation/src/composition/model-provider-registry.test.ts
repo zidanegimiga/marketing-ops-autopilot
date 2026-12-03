@@ -15,4 +15,18 @@ describe("model provider registry", () => {
 
     expect(provider).toMatchObject({ provider: "ollama", model: "llama3.2:3b" });
   });
+
+  it("builds the Gemini adapter for the configured model", () => {
+    const provider = createModelProvider(
+      {
+        adapter: "gemini",
+        apiKey: "test-gemini-key",
+        model: "gemini-3.5-flash-lite",
+        timeoutMilliseconds: 30_000,
+      },
+      { fetch: async () => new Response() },
+    );
+
+    expect(provider).toMatchObject({ provider: "gemini", model: "gemini-3.5-flash-lite" });
+  });
 });

@@ -193,6 +193,41 @@ describe("loadConfiguration", () => {
       });
     });
 
+    it("reads the Gemini settings", () => {
+      const { model } = loadConfiguration({
+        ...required,
+        RUN_STORE: "memory",
+        MODEL_PROVIDER: "gemini",
+        GEMINI_API_KEY: "test-gemini-key",
+      });
+
+      expect(model).toEqual({
+        adapter: "gemini",
+        apiKey: "test-gemini-key",
+        model: "gemini-3.5-flash-lite",
+        timeoutMilliseconds: 120_000,
+      });
+    });
+
+    it("requires a Gemini key when Gemini is chosen", () => {
+      const error = captureConfigurationError(() =>
+        loadConfiguration({ ...required, RUN_STORE: "memory", MODEL_PROVIDER: "gemini" }),
+      );
+
+      expect(error.issues).toEqual(["GEMINI_API_KEY: is required when MODEL_PROVIDER is gemini"]);
+    });
+
+    it("reports a missing database and a missing Gemini key together", () => {
+      const error = captureConfigurationError(() =>
+        loadConfiguration({ ...required, MODEL_PROVIDER: "gemini" }),
+      );
+
+      expect(error.issues).toEqual([
+        "DATABASE_URL: is required when RUN_STORE is postgres",
+        "GEMINI_API_KEY: is required when MODEL_PROVIDER is gemini",
+      ]);
+    });
+
     it("refuses a provider it has no adapter for", () => {
       const error = captureConfigurationError(() =>
         loadConfiguration({ ...required, RUN_STORE: "memory", MODEL_PROVIDER: "openai" }),
@@ -240,6 +275,14 @@ describe("loadModelConfiguration", () => {
       model: "llama3.2:3b",
       timeoutMilliseconds: 120_000,
     });
+  });
+
+  it("requires a Gemini key when Gemini is chosen", () => {
+    const error = captureConfigurationError(() =>
+      loadModelConfiguration({ MODEL_PROVIDER: "gemini" }),
+    );
+
+    expect(error.issues).toEqual(["GEMINI_API_KEY: is required when MODEL_PROVIDER is gemini"]);
   });
 
   it("reports invalid model settings by name", () => {

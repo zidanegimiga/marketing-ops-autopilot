@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { RunNotFoundError } from "../application/run-errors.ts";
 import type { NewRun, RunRepository } from "../application/run-repository.ts";
+
+const unknownRunId = "00000000-0000-4000-8000-000000000000";
 
 // Behaviour every RunRepository adapter must share. Each adapter's test file
 // calls this with a factory that returns an empty repository.
@@ -46,6 +49,17 @@ export function describeRunRepositoryContract(
         await expect(repository.findRun(started.run.id)).resolves.toEqual(started.run);
       });
 
+      it("keeps its own copy of the input", async () => {
+        const input = { email: "jordan@example.com" };
+        const { run } = await repository.startRun({ ...newLead, input });
+
+        input.email = "changed@example.com";
+
+        await expect(repository.findRun(run.id)).resolves.toMatchObject({
+          input: { email: "jordan@example.com" },
+        });
+      });
+
       it("returns the existing run for a repeated trigger", async () => {
         const first = await repository.startRun(newLead);
 
@@ -63,11 +77,12 @@ export function describeRunRepositoryContract(
         expect(other.run.id).not.toBe(first.run.id);
       });
 
-      it("finds nothing for an unknown run", async () => {
-        await expect(repository.findRun("00000000-0000-4000-8000-000000000000")).resolves.toBe(
-          undefined,
-        );
-      });
+      it.each([unknownRunId, "run-404", ""])(
+        "finds nothing for an id it never issued: '%s'",
+        async (runId) => {
+          await expect(repository.findRun(runId)).resolves.toBeUndefined();
+        },
+      );
     });
 
     describe("steps", () => {
@@ -120,6 +135,36 @@ export function describeRunRepositoryContract(
           lastError: null,
         });
       });
+
+      it("stores a step with no output as null", async () => {
+        const runId = await startNewRun();
+
+        await repository.recordStepSucceeded({
+          runId,
+          name: "notify-rep",
+          idempotencyKey: `${runId}:notify-rep`,
+          output: undefined,
+          attempts: 1,
+        });
+
+        await expect(repository.findSucceededStep(runId, "notify-rep")).resolves.toMatchObject({
+          output: null,
+        });
+      });
+
+      it.each([unknownRunId, "run-404"])(
+        "refuses steps for a run it does not hold: '%s'",
+        async (runId) => {
+          const step = { runId, name: "create-contact", idempotencyKey: `${runId}:create-contact` };
+
+          await expect(
+            repository.recordStepSucceeded({ ...step, output: null, attempts: 1 }),
+          ).rejects.toThrow(RunNotFoundError);
+          await expect(
+            repository.recordStepFailed({ ...step, attempts: 1, error: "timeout" }),
+          ).rejects.toThrow(RunNotFoundError);
+        },
+      );
 
       it("keeps steps of different runs apart", async () => {
         const firstRunId = await startNewRun();
@@ -198,6 +243,19 @@ export function describeRunRepositoryContract(
         });
         await expect(repository.listDeadLetters()).resolves.toEqual([]);
       });
+
+      it.each([unknownRunId, "run-404"])(
+        "refuses to change a run it does not hold: '%s'",
+        async (runId) => {
+          await expect(repository.markSucceeded(runId, 12, finishedAt)).rejects.toThrow(
+            RunNotFoundError,
+          );
+          await expect(
+            repository.moveToDeadLetters(runId, { failedStep: null, reason: "x", finishedAt }),
+          ).rejects.toThrow(RunNotFoundError);
+          await expect(repository.markRunning(runId)).rejects.toThrow(RunNotFoundError);
+        },
+      );
     });
   });
 }

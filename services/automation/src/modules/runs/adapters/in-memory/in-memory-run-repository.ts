@@ -72,7 +72,7 @@ export function createInMemoryRunRepository(
         name: step.name,
         idempotencyKey: step.idempotencyKey,
         status: "succeeded",
-        output: structuredClone(step.output),
+        output: structuredClone(step.output ?? null),
         attempts: step.attempts,
         lastError: null,
       });

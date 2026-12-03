@@ -1,0 +1,59 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createTestDatabase, type TestDatabase } from "../testing/test-database.ts";
+import { migrationsDirectory, readMigrationFiles, runMigrations } from "./run-migrations.ts";
+
+describe("runMigrations against Postgres", () => {
+  let database: TestDatabase;
+
+  beforeEach(async () => {
+    database = await createTestDatabase();
+  });
+
+  afterEach(async () => {
+    await database.drop();
+  });
+
+  async function tablesInSchema(): Promise<string[]> {
+    const result = await database.pool.query<{ tablename: string }>(
+      "select tablename from pg_tables where schemaname = $1 order by tablename",
+      [database.schema],
+    );
+    return result.rows.map((row) => row.tablename);
+  }
+
+  it("applies every migration on disk to an empty schema", async () => {
+    const applied = await database.migrate();
+
+    expect(applied).toEqual(["0001-create-run-log.sql"]);
+    expect(await tablesInSchema()).toEqual(["run_steps", "runs", "schema_migrations"]);
+  });
+
+  it("applies nothing the second time", async () => {
+    await database.migrate();
+
+    await expect(database.migrate()).resolves.toEqual([]);
+  });
+
+  it("applies each migration once when two runners start together", async () => {
+    const migrations = await readMigrationFiles(migrationsDirectory);
+
+    const [first, second] = await Promise.all([
+      runMigrations(database.pool, migrations),
+      runMigrations(database.pool, migrations),
+    ]);
+
+    expect([...first, ...second]).toEqual(["0001-create-run-log.sql"]);
+  });
+
+  it("rolls back a failing migration and records nothing", async () => {
+    const broken = [
+      { name: "0001-create-notes.sql", sql: "create table notes (id int); select * from missing" },
+    ];
+
+    await expect(runMigrations(database.pool, broken)).rejects.toThrow(
+      "Migration 0001-create-notes.sql failed",
+    );
+
+    expect(await tablesInSchema()).toEqual(["schema_migrations"]);
+  });
+});

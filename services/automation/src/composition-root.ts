@@ -1,9 +1,13 @@
 import Fastify, { type FastifyInstance } from "fastify";
+import { selectLeadStrategies } from "./composition/lead-strategy-registry.ts";
+import { createModelProvider } from "./composition/model-provider-registry.ts";
 import { createRunStore } from "./composition/run-store-registry.ts";
 import { createWorkflowDefinitions } from "./composition/workflow-definitions.ts";
 import type { Configuration } from "./configuration/configuration-schema.ts";
 import { registerHealthRoutes } from "./modules/health/api/health-routes.ts";
 import { createCheckHealth } from "./modules/health/application/check-health.ts";
+import { createGenerateStructured } from "./modules/models/application/generate-structured.ts";
+import type { ModelProvider } from "./modules/models/application/model-provider.ts";
 import { createInProcessRunScheduler } from "./modules/runs/adapters/in-process/in-process-run-scheduler.ts";
 import { createLoggingFailureAlert } from "./modules/runs/adapters/logging/logging-failure-alert.ts";
 import { createAcceptRun } from "./modules/runs/application/accept-run.ts";
@@ -19,6 +23,8 @@ import { createTimerWait } from "./shared/wait.ts";
 export interface AutomationServiceOptions {
   // Replaces the registered workflows. Tests use it to run sample workflows.
   readonly workflows?: readonly WorkflowDefinition[];
+  // Replaces the configured model. Tests use it to give scripted answers.
+  readonly modelProvider?: ModelProvider;
 }
 
 // The only place where clients and adapters are created. Everything else
@@ -30,7 +36,15 @@ export function buildAutomationService(
   const server = Fastify({ logger: { level: configuration.logLevel } });
   const clock = createSystemClock();
   const runStore = createRunStore(configuration.runStore, { logger: server.log });
-  const workflows = createWorkflowRegistry(options.workflows ?? createWorkflowDefinitions());
+  const modelProvider =
+    options.modelProvider ?? createModelProvider(configuration.model, { fetch });
+  const workflows = createWorkflowRegistry(
+    options.workflows ??
+      createWorkflowDefinitions({
+        generateStructured: createGenerateStructured(modelProvider),
+        leadStrategies: selectLeadStrategies(configuration.leads),
+      }),
+  );
 
   const executeRun = createExecuteRun({
     repository: runStore.repository,

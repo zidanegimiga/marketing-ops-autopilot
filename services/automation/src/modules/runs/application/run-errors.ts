@@ -5,6 +5,16 @@ export class UnknownWorkflowError extends Error {
   }
 }
 
+export class InvalidWorkflowInputError extends Error {
+  readonly problems: readonly string[];
+
+  constructor(workflow: string, problems: readonly string[]) {
+    super(`Input for "${workflow}" was rejected`);
+    this.name = "InvalidWorkflowInputError";
+    this.problems = problems;
+  }
+}
+
 export class RunNotFoundError extends Error {
   constructor(runId: string) {
     super(`Run ${runId} does not exist`);

@@ -4,9 +4,9 @@ import {
   type TestDatabase,
 } from "../../../../database/testing/test-database.ts";
 import { createFixedClock } from "../../../../shared/clock.ts";
+import { createAcceptRun } from "../../application/accept-run.ts";
 import { createExecuteRun } from "../../application/execute-run.ts";
 import { createResendRun } from "../../application/resend-run.ts";
-import { createStartRun } from "../../application/start-run.ts";
 import { createWorkflowRegistry } from "../../application/workflow-registry.ts";
 import { permanentFailure } from "../../domain/step-failure.ts";
 import {
@@ -15,6 +15,7 @@ import {
   testRetryPolicy,
 } from "../../testing/run-test-doubles.ts";
 import { createCountingCrm, createSampleWorkflow } from "../../testing/sample-workflow.ts";
+import { createInProcessRunScheduler } from "../in-process/in-process-run-scheduler.ts";
 import { createPostgresRunRepository } from "./postgres-run-repository.ts";
 
 let database: TestDatabase;
@@ -41,16 +42,25 @@ it("fails on a renamed CRM field, then resends without creating the contact twic
     wait: createRecordingWait().wait,
     randomFraction: () => 0.5,
   });
-  const startRun = createStartRun({ repository, workflows, executeRun, clock });
+  const scheduler = createInProcessRunScheduler({
+    executeRun,
+    onUnexpectedError: (error) => {
+      throw error;
+    },
+  });
+  const acceptRun = createAcceptRun({ repository, workflows, scheduler, clock });
   const resendRun = createResendRun({ repository, workflows, executeRun });
 
   crm.failDealsWith(permanentFailure("Property 'lead_source' does not exist"));
-  const failed = await startRun({
+  const failed = await acceptRun({
     workflow: "sample-lead",
     triggerKey: "form-submission-41",
     input: { email: "jordan@example.com" },
   });
-  expect(failed.status).toBe("dead_lettered");
+  await scheduler.drain();
+  await expect(repository.findRun(failed.runId)).resolves.toMatchObject({
+    status: "dead_lettered",
+  });
   await expect(repository.listDeadLetters()).resolves.toHaveLength(1);
 
   crm.stopFailing();

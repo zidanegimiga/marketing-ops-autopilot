@@ -1,26 +1,50 @@
-import { afterAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { buildAutomationService } from "./composition-root.ts";
 import { loadConfiguration } from "./configuration/load-configuration.ts";
 
-describe("buildAutomationService", () => {
-  const service = buildAutomationService(
-    loadConfiguration({ NODE_ENV: "test", LOG_LEVEL: "silent", RUN_STORE: "memory" }),
+function buildWith(environmentVariables: Record<string, string>) {
+  return buildAutomationService(
+    loadConfiguration({ NODE_ENV: "test", LOG_LEVEL: "silent", ...environmentVariables }),
   );
+}
 
-  afterAll(async () => {
-    await service.close();
+describe("buildAutomationService", () => {
+  describe("with the memory run store", () => {
+    it("serves the health route with no probes", async () => {
+      const service = buildWith({ RUN_STORE: "memory" });
+
+      const response = await service.inject({ method: "GET", url: "/health" });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toMatchObject({ status: "up", probes: [] });
+      await service.close();
+    });
+
+    it("answers 404 for unknown routes", async () => {
+      const service = buildWith({ RUN_STORE: "memory" });
+
+      const response = await service.inject({ method: "GET", url: "/nothing-here" });
+
+      expect(response.statusCode).toBe(404);
+      await service.close();
+    });
   });
 
-  it("serves the health route", async () => {
-    const response = await service.inject({ method: "GET", url: "/health" });
+  describe("with the postgres run store", () => {
+    it("reports postgres down when the database cannot be reached", async () => {
+      const service = buildWith({
+        RUN_STORE: "postgres",
+        DATABASE_URL: "postgres://autopilot@127.0.0.1:1/autopilot",
+      });
 
-    expect(response.statusCode).toBe(200);
-    expect(response.json()).toMatchObject({ status: "up", probes: [] });
-  });
+      const response = await service.inject({ method: "GET", url: "/health" });
 
-  it("answers 404 for unknown routes", async () => {
-    const response = await service.inject({ method: "GET", url: "/nothing-here" });
-
-    expect(response.statusCode).toBe(404);
+      expect(response.statusCode).toBe(503);
+      expect(response.json()).toMatchObject({
+        status: "down",
+        probes: [{ name: "postgres", status: "down" }],
+      });
+      await service.close();
+    });
   });
 });

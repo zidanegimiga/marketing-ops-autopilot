@@ -1,0 +1,24 @@
+{
+  "name": "marketing-ops-autopilot",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.11.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "lint": "biome lint .",
+    "format": "biome format --write .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "biome check . && tsc --noEmit && vitest run",
+    "db:up": "docker compose --file infra/docker-compose.yml --env-file .env up --detach --wait",
+    "db:down": "docker compose --file infra/docker-compose.yml --env-file .env down"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
+    "@types/node": "^22.20.7",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

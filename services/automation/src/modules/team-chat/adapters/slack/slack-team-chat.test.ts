@@ -5,6 +5,7 @@ import { createSlackTeamChat } from "./slack-team-chat.ts";
 const settings = {
   botToken: "xoxb-test-token",
   channels: { leads: "C0LEADS" },
+  userIds: { collins: "U0COLLINS" },
   timeoutMilliseconds: 15_000,
 };
 
@@ -80,7 +81,7 @@ describe("Slack team chat", () => {
     const { chat } = slackAnswering(200, { ok: false, error: "not_in_channel" });
 
     expect((await failureOf(chat.post("leads", message))).message).toBe(
-      "Slack refused the message: not_in_channel, invite the Slack app to the channel",
+      "Slack refused chat.postMessage: not_in_channel, invite the Slack app to the channel",
     );
   });
 
@@ -88,5 +89,82 @@ describe("Slack team chat", () => {
     const { chat } = slackAnswering(429, {});
 
     expect(await failureOf(chat.post("leads", message))).toMatchObject({ kind: "transient" });
+  });
+
+  it("replies in the thread of an earlier message", async () => {
+    const { chat, calls } = slackAnswering(200, {
+      ok: true,
+      channel: "C0LEADS",
+      ts: "1764842400.000200",
+    });
+
+    const reply = await chat.reply({ channel: "C0LEADS", messageId: "1764835200.000100" }, message);
+
+    expect(reply).toEqual({ channel: "C0LEADS", messageId: "1764842400.000200" });
+    expect(calls[0]).toMatchObject({
+      url: "https://slack.com/api/chat.postMessage",
+      body: { channel: "C0LEADS", thread_ts: "1764835200.000100" },
+    });
+  });
+
+  it("updates an earlier message in place, with mentions resolved", async () => {
+    const { chat, calls } = slackAnswering(200, {
+      ok: true,
+      channel: "C0LEADS",
+      ts: "1764835200.000100",
+    });
+
+    await chat.update(
+      { channel: "C0LEADS", messageId: "1764835200.000100" },
+      { ...message, mentions: [{ id: "collins", name: "Collins Odhiambo" }] },
+    );
+
+    expect(calls[0]).toMatchObject({
+      url: "https://slack.com/api/chat.update",
+      body: {
+        channel: "C0LEADS",
+        ts: "1764835200.000100",
+        blocks: [
+          { type: "header" },
+          { type: "section", text: { type: "mrkdwn", text: "<@U0COLLINS>" } },
+        ],
+      },
+    });
+  });
+
+  it("opens a form with the trigger from the button press", async () => {
+    const { chat, calls } = slackAnswering(200, { ok: true, view: { id: "V1" } });
+
+    await chat.openForm("trigger-1", {
+      formId: "edit-reply",
+      title: "Edit the reply",
+      submitLabel: "Send",
+      privateValue: "r1",
+      inputs: [],
+    });
+
+    expect(calls[0]).toMatchObject({
+      url: "https://slack.com/api/views.open",
+      body: { trigger_id: "trigger-1", view: { type: "modal", callback_id: "edit-reply" } },
+    });
+  });
+
+  it("explains an expired trigger", async () => {
+    const { chat } = slackAnswering(200, { ok: false, error: "expired_trigger_id" });
+
+    const failure = await failureOf(
+      chat.openForm("old", {
+        formId: "f",
+        title: "t",
+        submitLabel: "s",
+        privateValue: "",
+        inputs: [],
+      }),
+    );
+
+    expect(failure).toMatchObject({ kind: "permanent" });
+    expect(failure.message).toBe(
+      "Slack refused views.open: expired_trigger_id, the button press is more than three seconds old",
+    );
   });
 });

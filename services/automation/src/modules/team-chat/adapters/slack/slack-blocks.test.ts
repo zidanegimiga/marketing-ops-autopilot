@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { escapeText, toSlackBlocks } from "./slack-blocks.ts";
+import { escapeText, toSlackBlocks, toSlackModal } from "./slack-blocks.ts";
 
 const message = {
   summary: "Hot lead",
@@ -67,5 +67,121 @@ describe("toSlackBlocks", () => {
 describe("escapeText", () => {
   it("escapes the characters Slack reads as markup", () => {
     expect(escapeText("Roofing & Exteriors <b>")).toBe("Roofing &amp; Exteriors &lt;b&gt;");
+  });
+});
+
+describe("mentions and buttons", () => {
+  const plain = {
+    summary: "s",
+    headline: "Reply still waiting",
+    fields: [],
+    sections: [],
+    links: [],
+  };
+
+  it("mentions known Slack users by id and others by name, after the header", () => {
+    const blocks = toSlackBlocks(
+      {
+        ...plain,
+        mentions: [
+          { id: "collins", name: "Collins Odhiambo" },
+          { id: "halima", name: "Halima <Abdi>" },
+        ],
+      },
+      { collins: "U0COLLINS" },
+    );
+
+    expect(blocks[1]).toEqual({
+      type: "section",
+      text: { type: "mrkdwn", text: "<@U0COLLINS> *Halima &lt;Abdi&gt;*" },
+    });
+  });
+
+  it("ends with an actions block of value buttons and link buttons", () => {
+    const blocks = toSlackBlocks({
+      ...plain,
+      actions: [
+        { kind: "button", actionId: "send-reply", label: "Send", value: "r1", style: "primary" },
+        { kind: "button", actionId: "edit-reply", label: "Edit", value: "r1" },
+        { kind: "link", label: "Open in WhatsApp", url: "https://wa.me/254712000431?text=Hi" },
+      ],
+    });
+
+    expect(blocks.at(-1)).toEqual({
+      type: "actions",
+      elements: [
+        {
+          type: "button",
+          action_id: "send-reply",
+          text: { type: "plain_text", text: "Send" },
+          value: "r1",
+          style: "primary",
+        },
+        {
+          type: "button",
+          action_id: "edit-reply",
+          text: { type: "plain_text", text: "Edit" },
+          value: "r1",
+        },
+        {
+          type: "button",
+          action_id: "link-2",
+          text: { type: "plain_text", text: "Open in WhatsApp" },
+          url: "https://wa.me/254712000431?text=Hi",
+        },
+      ],
+    });
+  });
+
+  it("adds no actions block when there are no actions", () => {
+    expect(toSlackBlocks(plain)).toHaveLength(1);
+  });
+});
+
+describe("toSlackModal", () => {
+  it("turns a form into a modal with one text input per field", () => {
+    expect(
+      toSlackModal({
+        formId: "edit-reply",
+        title: "Edit the reply to Achieng Otieno",
+        submitLabel: "Send",
+        privateValue: "r1",
+        inputs: [
+          { inputId: "subject", label: "Subject", initialValue: "Your roof", multiline: false },
+          { inputId: "body", label: "Message", initialValue: "Hello", multiline: true },
+        ],
+      }),
+    ).toEqual({
+      type: "modal",
+      callback_id: "edit-reply",
+      private_metadata: "r1",
+      title: { type: "plain_text", text: "Edit the reply to Ach..." },
+      submit: { type: "plain_text", text: "Send" },
+      close: { type: "plain_text", text: "Cancel" },
+      blocks: [
+        {
+          type: "input",
+          block_id: "subject",
+          label: { type: "plain_text", text: "Subject" },
+          element: {
+            type: "plain_text_input",
+            action_id: "subject",
+            multiline: false,
+            initial_value: "Your roof",
+          },
+        },
+        {
+          type: "input",
+          block_id: "body",
+          label: { type: "plain_text", text: "Message" },
+          element: {
+            type: "plain_text_input",
+            action_id: "body",
+            multiline: true,
+            initial_value: "Hello",
+          },
+        },
+      ],
+    });
   });
 });

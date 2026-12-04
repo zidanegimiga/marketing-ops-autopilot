@@ -1,14 +1,31 @@
-import type { TeamMessage } from "../../application/team-chat.ts";
+import type {
+  TeamForm,
+  TeamMember,
+  TeamMessage,
+  TeamMessageAction,
+} from "../../application/team-chat.ts";
 
 // Slack limits from the Block Kit reference.
 const headerLimit = 150;
 const sectionTextLimit = 3000;
 const fieldsPerSection = 10;
+const buttonTextLimit = 75;
+const modalTitleLimit = 24;
 
-export function toSlackBlocks(message: TeamMessage): unknown[] {
+// Slack user ids by team member id, from SLACK_USER_IDS.
+export type SlackUserIds = Readonly<Record<string, string>>;
+
+export function toSlackBlocks(message: TeamMessage, userIds: SlackUserIds = {}): unknown[] {
   const blocks: unknown[] = [
     { type: "header", text: { type: "plain_text", text: truncate(message.headline, headerLimit) } },
   ];
+  const mentions = message.mentions ?? [];
+  if (mentions.length > 0) {
+    blocks.push({
+      type: "section",
+      text: { type: "mrkdwn", text: mentions.map((member) => mention(member, userIds)).join(" ") },
+    });
+  }
   for (let start = 0; start < message.fields.length; start += fieldsPerSection) {
     blocks.push({
       type: "section",
@@ -39,7 +56,56 @@ export function toSlackBlocks(message: TeamMessage): unknown[] {
       ],
     });
   }
+  const actions = message.actions ?? [];
+  if (actions.length > 0) {
+    blocks.push({ type: "actions", elements: actions.map(toButton) });
+  }
   return blocks;
+}
+
+// A mention notifies the person when their Slack id is known; otherwise the
+// name is shown in bold.
+export function mention(member: TeamMember, userIds: SlackUserIds): string {
+  const userId = userIds[member.id];
+  return userId === undefined ? `*${escapeText(member.name)}*` : `<@${userId}>`;
+}
+
+function toButton(action: TeamMessageAction, index: number): unknown {
+  const text = { type: "plain_text", text: truncate(action.label, buttonTextLimit) };
+  if (action.kind === "link") {
+    // Slack still calls back when a link button is pressed; the handler
+    // ignores this action id.
+    return { type: "button", action_id: `link-${index}`, text, url: action.url };
+  }
+  return {
+    type: "button",
+    action_id: action.actionId,
+    text,
+    value: action.value,
+    ...(action.style === undefined ? {} : { style: action.style }),
+  };
+}
+
+export function toSlackModal(form: TeamForm): unknown {
+  return {
+    type: "modal",
+    callback_id: form.formId,
+    private_metadata: form.privateValue,
+    title: { type: "plain_text", text: truncate(form.title, modalTitleLimit) },
+    submit: { type: "plain_text", text: truncate(form.submitLabel, modalTitleLimit) },
+    close: { type: "plain_text", text: "Cancel" },
+    blocks: form.inputs.map(({ inputId, label, initialValue, multiline }) => ({
+      type: "input",
+      block_id: inputId,
+      label: { type: "plain_text", text: label },
+      element: {
+        type: "plain_text_input",
+        action_id: inputId,
+        multiline,
+        initial_value: initialValue,
+      },
+    })),
+  };
 }
 
 // Slack treats &, < and > as markup in message text.

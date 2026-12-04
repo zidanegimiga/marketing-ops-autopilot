@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestDatabase, type TestDatabase } from "../testing/test-database.ts";
 import { migrationsDirectory, readMigrationFiles, runMigrations } from "./run-migrations.ts";
 
+const migrationsOnDisk = ["0001-create-run-log.sql", "0002-create-lead-replies.sql"];
+
 describe("runMigrations against Postgres", () => {
   let database: TestDatabase;
 
@@ -24,8 +26,13 @@ describe("runMigrations against Postgres", () => {
   it("applies every migration on disk to an empty schema", async () => {
     const applied = await database.migrate();
 
-    expect(applied).toEqual(["0001-create-run-log.sql"]);
-    expect(await tablesInSchema()).toEqual(["run_steps", "runs", "schema_migrations"]);
+    expect(applied).toEqual(migrationsOnDisk);
+    expect(await tablesInSchema()).toEqual([
+      "lead_replies",
+      "run_steps",
+      "runs",
+      "schema_migrations",
+    ]);
   });
 
   it("applies nothing the second time", async () => {
@@ -42,7 +49,7 @@ describe("runMigrations against Postgres", () => {
       runMigrations(database.pool, migrations),
     ]);
 
-    expect([...first, ...second]).toEqual(["0001-create-run-log.sql"]);
+    expect([...first, ...second].sort()).toEqual(migrationsOnDisk);
   });
 
   it("rolls back a failing migration and records nothing", async () => {

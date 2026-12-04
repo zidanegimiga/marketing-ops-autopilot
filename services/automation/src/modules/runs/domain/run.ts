@@ -1,4 +1,6 @@
-export type RunStatus = "running" | "succeeded" | "dead_lettered";
+export const runStatuses = ["running", "succeeded", "dead_lettered"] as const;
+
+export type RunStatus = (typeof runStatuses)[number];
 
 export interface Run {
   readonly id: string;

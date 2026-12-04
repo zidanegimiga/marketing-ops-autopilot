@@ -88,6 +88,8 @@ Open http://127.0.0.1:5173 and paste `CONSOLE_API_TOKEN`. The console's dev serv
 
 The page shows the week's time saved, every run newest first with its failure, and a run's steps when you open it. A dead-lettered run has a Resend button: fix the cause first, such as pulling a missing Ollama model, then resend.
 
+If the service stops while a run is in progress, from a crash or a forced stop, the next start moves that run to the dead-letter list with the reason "The service stopped during this run". Resend it to finish; steps that had succeeded are not repeated.
+
 `pnpm build:console` builds it into `apps/console/dist`, and `pnpm --filter @autopilot/console preview` serves that build with the same proxy.
 
 ## Console API

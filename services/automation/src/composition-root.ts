@@ -3,7 +3,7 @@ import { createCrm } from "./composition/crm-registry.ts";
 import { createEmailSender } from "./composition/email-sender-registry.ts";
 import { selectLeadStrategies } from "./composition/lead-strategy-registry.ts";
 import { createModelProvider } from "./composition/model-provider-registry.ts";
-import { createRunStore } from "./composition/run-store-registry.ts";
+import { createRunStore, type RunStore } from "./composition/run-store-registry.ts";
 import { createTeamChat } from "./composition/team-chat-registry.ts";
 import { createWorkflowDefinitions } from "./composition/workflow-definitions.ts";
 import type { Configuration } from "./configuration/configuration-schema.ts";
@@ -19,6 +19,7 @@ import { createInProcessRunScheduler } from "./modules/runs/adapters/in-process/
 import { createLoggingFailureAlert } from "./modules/runs/adapters/logging/logging-failure-alert.ts";
 import { createAcceptRun } from "./modules/runs/application/accept-run.ts";
 import { createExecuteRun } from "./modules/runs/application/execute-run.ts";
+import { createRecoverInterruptedRuns } from "./modules/runs/application/recover-interrupted-runs.ts";
 import { createResendRun } from "./modules/runs/application/resend-run.ts";
 import type { WorkflowDefinition } from "./modules/runs/application/workflow-definition.ts";
 import { createWorkflowRegistry } from "./modules/runs/application/workflow-registry.ts";
@@ -36,6 +37,8 @@ export interface AutomationServiceOptions {
   readonly modelProvider?: ModelProvider;
   // Replaces the global fetch for vendor calls. Tests use it to fake vendors.
   readonly fetch?: typeof fetch;
+  // Replaces the configured store. Tests use it to start from stored runs.
+  readonly runStore?: RunStore;
 }
 
 // The only place where clients and adapters are created. Everything else
@@ -47,7 +50,8 @@ export function buildAutomationService(
   const server = Fastify({ logger: { level: configuration.logLevel } });
   const fetch = options.fetch ?? globalThis.fetch;
   const clock = createSystemClock();
-  const runStore = createRunStore(configuration.runStore, { logger: server.log });
+  const runStore =
+    options.runStore ?? createRunStore(configuration.runStore, { logger: server.log });
   const modelProvider =
     options.modelProvider ?? createModelProvider(configuration.model, { fetch });
   const teamChat = createTeamChat(configuration.teamChat, { fetch, logger: server.log });
@@ -65,9 +69,10 @@ export function buildAutomationService(
       }),
   );
 
+  const failureAlert = createLoggingFailureAlert(server.log);
   const executeRun = createExecuteRun({
     repository: runStore.repository,
-    failureAlert: createLoggingFailureAlert(server.log),
+    failureAlert,
     clock,
     retryPolicy: defaultRetryPolicy,
     wait: createTimerWait(),
@@ -93,7 +98,29 @@ export function buildAutomationService(
     },
   );
 
+  const recoverInterruptedRuns = createRecoverInterruptedRuns({
+    repository: runStore.repository,
+    failureAlert,
+    clock,
+  });
+
+  // Runs left behind by a stopped process become dead letters before any new
+  // run starts, so they can be resent from the console.
   server.addHook("onReady", async () => {
+    // A store that cannot be reached must not stop the service from starting:
+    // the health route is how that gets reported. The runs are moved on the
+    // next start instead.
+    try {
+      const recovered = await recoverInterruptedRuns();
+      if (recovered > 0) {
+        server.log.warn(
+          { runs: recovered },
+          "runs interrupted by the last stop moved to dead letters",
+        );
+      }
+    } catch (error) {
+      server.log.error({ err: error }, "could not check for runs interrupted by the last stop");
+    }
     escalationSweeper.start();
   });
   // Runs in progress finish before the database connection closes.

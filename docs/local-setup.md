@@ -76,6 +76,20 @@ Each press shows up in the console as a `send-lead-reply` run. A lead nobody ans
 
 With `EMAIL_SENDER=log`, Send writes the email to the service log. To send for real, set `EMAIL_SENDER=brevo` with a Brevo API key and a sender address verified in Brevo. The free plan allows 300 emails a day.
 
+## Operations console
+
+With the service running, in a second terminal:
+
+```bash
+pnpm dev:console
+```
+
+Open http://127.0.0.1:5173 and paste `CONSOLE_API_TOKEN`. The console's dev server passes `/api` on to the service on `HTTP_PORT`, so the browser never calls the service directly. The token stays in the tab until it closes.
+
+The page shows the week's time saved, every run newest first with its failure, and a run's steps when you open it. A dead-lettered run has a Resend button: fix the cause first, such as pulling a missing Ollama model, then resend.
+
+`pnpm build:console` builds it into `apps/console/dist`, and `pnpm --filter @autopilot/console preview` serves that build with the same proxy.
+
 ## Console API
 
 The operations console reads runs from the service under `/api/console`, with the token as a bearer token:

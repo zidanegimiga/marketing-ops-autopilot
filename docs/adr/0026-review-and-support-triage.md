@@ -1,0 +1,66 @@
+# 0026. Review and support triage
+
+Date: 2026-12-04
+Status: Proposed
+
+## Context
+
+Halden gets Google reviews, Facebook reviews and support emails. Unhappy customers wait longest: someone has to notice the review, look the customer up in HubSpot, find the warranty terms and write something careful. The plan asks for each item to be classified, for negative ones to reach Slack with the customer's history and a drafted reply that cites where its facts come from, and for the themes to feed the weekly report. The measure is the time to first response on negative items.
+
+This is built in three parts: the classification and the cited reply (this record's first part), then the triage workflow with HubSpot and Slack, then replying from Slack and the report.
+
+## Decision
+
+### What comes in
+
+`triage-feedback`, started like every other workflow by a signed webhook. Input:
+
+- `kind`: `review` or `support_email`.
+- `source`: `google`, `facebook` or `email`.
+- The customer's name, email and phone, each optional.
+- `rating` from 1 to 5, for reviews.
+- `subject`, for emails, and `text` (up to 5,000 characters).
+- `receivedAt`, and an optional `reference` such as the review's address.
+
+n8n uses the review id or the email's message id as the event id, so the same item twice is triaged once.
+
+### Classification
+
+One model call returns the sentiment (`negative`, `neutral`, `positive`), one topic from a fixed list, whether it is urgent, and a one-sentence summary for Slack.
+
+- Topics: `leak_after_work`, `workmanship`, `delay`, `communication`, `pricing`, `warranty`, `property_damage`, `staff_conduct`, `praise`, `new_enquiry` and `other`. A fixed list keeps the weekly themes countable.
+- Urgent means water coming in now, something unsafe, or a threat to go public or legal. Urgent items are always treated as negative.
+- The star rating is checked after the model, as a list of rules: 1 or 2 stars is negative whatever the text says, and 5 stars cannot be negative unless the text is urgent. A model that misreads sarcasm or politeness is corrected by the number the customer chose.
+
+### Sources
+
+The knowledge base gains three kinds next to `approved_post`:
+
+- `policy`: warranty, call-outs, complaints, refunds and payments.
+- `faq`: common questions and their answers.
+- `past_reply`: replies the team sent before, with the topic they answered.
+
+They live in `fixtures/knowledge/support.json` and are indexed by `pnpm knowledge:index` with the approved posts. The triage searches them with the customer's text and gives the drafting the four closest.
+
+### The drafted reply
+
+- One model call with the item, its classification and the numbered sources. It answers with the reply and the numbers of the sources it relied on.
+- For an email the reply is the email body. For a review it is the public answer, which must not name the customer's address, phone or job details.
+- Checked in code, as a list of rules like the content drafts: 40 to 160 words; every cited number is one that was offered; every figure in the reply appears in a cited source or in the customer's own text; no placeholders, exclamation marks, emojis, long dashes or hype; no admission of fault or promise of money ("refund", "compensate", "we will pay") unless a cited policy uses that word.
+- A reply with problems is asked for once more with the problems listed. If it still fails, the item goes to Slack without a draft and the message says why, so a person writes it from scratch.
+- Slack shows the sources by title under the draft, so the reviewer sees which policy a promise came from.
+
+### Customer history
+
+The CRM port gets `findCustomer`, which matches by email, then phone, and returns the contact's link and their deals with stage, amount and close date. HubSpot reads them through the contact's deal associations. Reviews usually come with a name only; names are not matched, since two customers often share one, and the Slack message says no match was found.
+
+### The evaluation
+
+`feedback-triage` runs classification on invented reviews and emails in `fixtures/evaluations/feedback-triage.json` and checks the sentiment, the topic and the urgency. `support-reply` drafts replies for some of them with sources from an in-memory index and checks that nothing is withheld and that each reply cites the source a person would use.
+
+## Consequences
+
+- The rating rules mean a sarcastic five-star review is read as the customer meant the stars, not the words. That is the right side to err on for a public page.
+- Reviews with a name only never show HubSpot history. A person can still search HubSpot by hand from the message.
+- Replies cannot promise money unless a policy covers it. Some good replies will be withheld for that; the reviewer writes those.
+- The topic list will need changing as real feedback arrives; changing it changes how past weeks compare in the report.

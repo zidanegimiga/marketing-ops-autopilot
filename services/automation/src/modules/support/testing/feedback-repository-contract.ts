@@ -1,0 +1,90 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import {
+  FeedbackNotFoundError,
+  type FeedbackRepository,
+} from "../application/feedback-repository.ts";
+import type { NewFeedbackRecord } from "../domain/feedback-record.ts";
+import { sampleEmail, sampleReview } from "./sample-feedback.ts";
+
+export const sampleRecord: NewFeedbackRecord = {
+  id: "run-12",
+  item: sampleReview,
+  classification: {
+    sentiment: "negative",
+    topic: "leak_after_work",
+    urgent: false,
+    summary: "Ceiling wet again two months after a repair.",
+  },
+  corrections: ["1 or 2 stars is negative"],
+  reply: {
+    status: "drafted",
+    body: "Thank you for telling us.\n\nThe Halden team",
+    sources: [{ id: "workmanship-warranty", kind: "policy", title: "Workmanship warranty" }],
+  },
+  customerContactId: null,
+  createdAt: new Date("2026-12-07T08:01:00.000Z"),
+};
+
+export const sampleAlert = {
+  channel: "C0SUPPORT",
+  messageId: "1765094400.000300",
+  content: {
+    summary: "Negative Google review",
+    headline: "Negative Google review",
+    fields: [{ label: "Topic", value: "Leak after work" }],
+    sections: [{ text: sampleReview.text, quoted: true }],
+    links: [],
+  },
+};
+
+// Behaviour every FeedbackRepository adapter must share.
+export function describeFeedbackRepositoryContract(
+  adapterName: string,
+  createEmptyRepository: () => Promise<FeedbackRepository>,
+): void {
+  describe(`${adapterName} feedback repository`, () => {
+    let repository: FeedbackRepository;
+
+    beforeEach(async () => {
+      repository = await createEmptyRepository();
+    });
+
+    it("saves a triaged item and finds it again", async () => {
+      const email = {
+        ...sampleRecord,
+        id: "run-13",
+        item: sampleEmail,
+        corrections: [],
+        reply: { status: "withheld" as const, problems: ["the reply has 7 words"] },
+        customerContactId: "501",
+      };
+
+      await repository.save(sampleRecord);
+      await repository.save(email);
+
+      expect(await repository.find(sampleRecord.id)).toEqual({ ...sampleRecord, alert: null });
+      expect(await repository.find(email.id)).toEqual({ ...email, alert: null });
+      expect(await repository.find("run-14")).toBeUndefined();
+    });
+
+    it("keeps a saved item when the same id is saved again", async () => {
+      await repository.save(sampleRecord);
+      await repository.save({ ...sampleRecord, corrections: [] });
+
+      expect((await repository.find(sampleRecord.id))?.corrections).toEqual(
+        sampleRecord.corrections,
+      );
+    });
+
+    it("records where the item was posted", async () => {
+      await repository.save(sampleRecord);
+
+      await repository.recordAlert(sampleRecord.id, sampleAlert);
+
+      expect((await repository.find(sampleRecord.id))?.alert).toEqual(sampleAlert);
+      await expect(repository.recordAlert("missing", sampleAlert)).rejects.toThrow(
+        FeedbackNotFoundError,
+      );
+    });
+  });
+}

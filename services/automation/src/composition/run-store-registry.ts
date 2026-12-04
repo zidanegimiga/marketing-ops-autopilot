@@ -18,6 +18,9 @@ import type { ReportRepository } from "../modules/reporting/application/report-r
 import { createInMemoryRunRepository } from "../modules/runs/adapters/in-memory/in-memory-run-repository.ts";
 import { createPostgresRunRepository } from "../modules/runs/adapters/postgres/postgres-run-repository.ts";
 import type { RunRepository } from "../modules/runs/application/run-repository.ts";
+import { createInMemoryFeedbackRepository } from "../modules/support/adapters/in-memory/in-memory-feedback-repository.ts";
+import { createPostgresFeedbackRepository } from "../modules/support/adapters/postgres/postgres-feedback-repository.ts";
+import type { FeedbackRepository } from "../modules/support/application/feedback-repository.ts";
 
 // Everything the service stores, in one place so it shares one database pool.
 export interface RunStore {
@@ -26,6 +29,7 @@ export interface RunStore {
   readonly reports: ReportRepository;
   readonly knowledge: KnowledgeRepository;
   readonly contentDrafts: ContentDraftRepository;
+  readonly feedback: FeedbackRepository;
   readonly probes: readonly HealthProbe[];
   close(): Promise<void>;
 }
@@ -50,6 +54,7 @@ const runStoreFactories: RunStoreFactories = {
     reports: createInMemoryReportRepository(),
     knowledge: createInMemoryKnowledgeRepository(),
     contentDrafts: createInMemoryContentDraftRepository(),
+    feedback: createInMemoryFeedbackRepository(),
     probes: [],
     close: async () => {},
   }),
@@ -64,6 +69,7 @@ const runStoreFactories: RunStoreFactories = {
       reports: createPostgresReportRepository(pool),
       knowledge: createPostgresKnowledgeRepository(pool),
       contentDrafts: createPostgresContentDraftRepository(pool),
+      feedback: createPostgresFeedbackRepository(pool),
       probes: [createPostgresHealthProbe(pool)],
       close: () => pool.end(),
     };

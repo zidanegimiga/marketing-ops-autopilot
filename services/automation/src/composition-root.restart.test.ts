@@ -8,6 +8,7 @@ import { createInMemoryReportRepository } from "./modules/reporting/adapters/in-
 import { createInMemoryRunRepository } from "./modules/runs/adapters/in-memory/in-memory-run-repository.ts";
 import { interruptedRunReason } from "./modules/runs/application/recover-interrupted-runs.ts";
 import { createCountingCrm, createSampleWorkflow } from "./modules/runs/testing/sample-workflow.ts";
+import { createInMemoryFeedbackRepository } from "./modules/support/adapters/in-memory/in-memory-feedback-repository.ts";
 import { testSigningSecret } from "./modules/webhooks/testing/signed-webhook-request.ts";
 
 const consoleToken = "test-console-token-0123456789abcdef";
@@ -46,6 +47,7 @@ it("turns a run cut off by the last stop into a dead letter that resends from wh
         reports: createInMemoryReportRepository(),
         knowledge: createInMemoryKnowledgeRepository(),
         contentDrafts: createInMemoryContentDraftRepository(),
+        feedback: createInMemoryFeedbackRepository(),
         probes: [],
         close: async () => {},
       },

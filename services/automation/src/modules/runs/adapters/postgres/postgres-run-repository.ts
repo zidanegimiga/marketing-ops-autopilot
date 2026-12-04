@@ -5,6 +5,7 @@ import type {
   NewRun,
   RunRepository,
   SucceededStep,
+  WorkflowRunCounts,
 } from "../../application/run-repository.ts";
 import type { Run } from "../../domain/run.ts";
 import {
@@ -169,6 +170,83 @@ export function createPostgresRunRepository(database: Queryable): RunRepository 
          order by started_at desc, id`,
       );
       return result.rows.map(toRun);
+    },
+
+    async listRuns({ status, workflow, limit, before }) {
+      if (before !== undefined && !uuidPattern.test(before.id)) {
+        return { runs: [], next: null };
+      }
+      // One extra row says whether there is another page.
+      const result = await database.query<RunRow>(
+        `select ${runColumns} from runs
+         where ($1::text is null or status = $1)
+           and ($2::text is null or workflow = $2)
+           and ($3::timestamptz is null or (started_at, id) < ($3, $4::uuid))
+         order by started_at desc, id desc
+         limit $5`,
+        [
+          status ?? null,
+          workflow ?? null,
+          before?.startedAt ?? null,
+          before?.id ?? null,
+          limit + 1,
+        ],
+      );
+      const runs = result.rows.slice(0, limit).map(toRun);
+      const last = runs.at(-1);
+      return {
+        runs,
+        next:
+          result.rows.length > limit && last !== undefined
+            ? { startedAt: last.startedAt, id: last.id }
+            : null,
+      };
+    },
+
+    async listSteps(runId) {
+      if (!uuidPattern.test(runId)) {
+        return [];
+      }
+      const result = await database.query<StepRow>(
+        `select ${stepColumns} from run_steps where run_id = $1 order by created_at, name`,
+        [runId],
+      );
+      return result.rows.map(toStepRecord);
+    },
+
+    async summarize(since) {
+      const [counts, minutes, deadLetters] = await Promise.all([
+        database.query<{ workflow: string; status: string; count: number }>(
+          `select workflow, status, count(*)::int as count from runs
+           where started_at >= $1 group by workflow, status order by workflow`,
+          [since],
+        ),
+        database.query<{ minutes: number }>(
+          `select coalesce(sum(minutes_saved), 0)::int as minutes from runs
+           where status = 'succeeded' and finished_at >= $1`,
+          [since],
+        ),
+        database.query<{ count: number }>(
+          "select count(*)::int as count from runs where status = 'dead_lettered'",
+        ),
+      ]);
+      const workflows = new Map<string, WorkflowRunCounts>();
+      for (const { workflow, status, count } of counts.rows) {
+        const current = workflows.get(workflow) ?? {
+          workflow,
+          running: 0,
+          succeeded: 0,
+          deadLettered: 0,
+        };
+        const key =
+          status === "dead_lettered" ? "deadLettered" : (status as "running" | "succeeded");
+        workflows.set(workflow, { ...current, [key]: count });
+      }
+      return {
+        minutesSaved: minutes.rows[0]?.minutes ?? 0,
+        workflows: [...workflows.values()],
+        deadLetters: deadLetters.rows[0]?.count ?? 0,
+      };
     },
   };
 }

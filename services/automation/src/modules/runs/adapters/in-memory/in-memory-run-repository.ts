@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { RunNotFoundError } from "../../application/run-errors.ts";
-import type { RunRepository } from "../../application/run-repository.ts";
+import type {
+  RunCursor,
+  RunRepository,
+  WorkflowRunCounts,
+} from "../../application/run-repository.ts";
 import type { Run, StepRecord } from "../../domain/run.ts";
 
 export interface InMemoryRunRepositoryOptions {
@@ -122,5 +126,64 @@ export function createInMemoryRunRepository(
         .filter((run) => run.status === "dead_lettered")
         .sort((first, second) => second.startedAt.getTime() - first.startedAt.getTime());
     },
+
+    async listRuns({ status, workflow, limit, before }) {
+      const matching = [...runsById.values()]
+        .filter((run) => status === undefined || run.status === status)
+        .filter((run) => workflow === undefined || run.workflow === workflow)
+        .filter((run) => before === undefined || isBefore(run, before))
+        .sort((first, second) => (isBefore(first, second) ? 1 : -1));
+      const runs = matching.slice(0, limit);
+      const last = runs.at(-1);
+      return {
+        runs,
+        next:
+          matching.length > limit && last !== undefined
+            ? { startedAt: last.startedAt, id: last.id }
+            : null,
+      };
+    },
+
+    async listSteps(runId) {
+      // A Map keeps the order keys were first set, which is the order steps first ran.
+      return [...stepsByKey.values()].filter((step) => step.runId === runId);
+    },
+
+    async summarize(since) {
+      const runs = [...runsById.values()];
+      const counts = new Map<string, WorkflowRunCounts>();
+      for (const run of runs.filter(({ startedAt }) => startedAt >= since)) {
+        const current = counts.get(run.workflow) ?? {
+          workflow: run.workflow,
+          running: 0,
+          succeeded: 0,
+          deadLettered: 0,
+        };
+        counts.set(run.workflow, {
+          ...current,
+          running: current.running + (run.status === "running" ? 1 : 0),
+          succeeded: current.succeeded + (run.status === "succeeded" ? 1 : 0),
+          deadLettered: current.deadLettered + (run.status === "dead_lettered" ? 1 : 0),
+        });
+      }
+      return {
+        minutesSaved: runs
+          .filter(
+            (run) =>
+              run.status === "succeeded" && run.finishedAt !== null && run.finishedAt >= since,
+          )
+          .reduce((total, run) => total + run.minutesSaved, 0),
+        workflows: [...counts.values()].sort((first, second) =>
+          first.workflow.localeCompare(second.workflow),
+        ),
+        deadLetters: runs.filter((run) => run.status === "dead_lettered").length,
+      };
+    },
   };
+}
+
+// Newest first: a later start comes before, and the larger id breaks a tie.
+function isBefore(run: RunCursor, cursor: RunCursor): boolean {
+  const difference = run.startedAt.getTime() - cursor.startedAt.getTime();
+  return difference < 0 || (difference === 0 && run.id < cursor.id);
 }

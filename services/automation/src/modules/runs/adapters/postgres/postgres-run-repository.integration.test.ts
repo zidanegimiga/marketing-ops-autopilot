@@ -3,6 +3,7 @@ import {
   createTestDatabase,
   type TestDatabase,
 } from "../../../../database/testing/test-database.ts";
+import { describeRunQueryContract } from "../../testing/run-query-contract.ts";
 import { describeRunRepositoryContract } from "../../testing/run-repository-contract.ts";
 import { createPostgresRunRepository } from "./postgres-run-repository.ts";
 
@@ -18,6 +19,11 @@ afterAll(async () => {
 });
 
 describeRunRepositoryContract("postgres", async () => {
+  await database.emptyTables();
+  return createPostgresRunRepository(database.pool);
+});
+
+describeRunQueryContract("postgres", async () => {
   await database.emptyTables();
   return createPostgresRunRepository(database.pool);
 });

@@ -1,4 +1,4 @@
-import type { Run, StepRecord } from "../domain/run.ts";
+import type { Run, RunStatus, StepRecord } from "../domain/run.ts";
 
 export interface NewRun {
   readonly workflow: string;
@@ -36,6 +36,42 @@ export interface DeadLetter {
   readonly finishedAt: Date;
 }
 
+// Where the previous page ended: runs are listed newest first by start time,
+// with the id breaking ties.
+export interface RunCursor {
+  readonly startedAt: Date;
+  readonly id: string;
+}
+
+export interface RunListQuery {
+  readonly status?: RunStatus;
+  readonly workflow?: string;
+  readonly limit: number;
+  readonly before?: RunCursor | undefined;
+}
+
+export interface RunPage {
+  readonly runs: readonly Run[];
+  // Null on the last page.
+  readonly next: RunCursor | null;
+}
+
+export interface WorkflowRunCounts {
+  readonly workflow: string;
+  readonly running: number;
+  readonly succeeded: number;
+  readonly deadLettered: number;
+}
+
+export interface RunSummary {
+  // From runs that succeeded since the given time.
+  readonly minutesSaved: number;
+  // Runs started since the given time, by workflow in name order.
+  readonly workflows: readonly WorkflowRunCounts[];
+  // Every run waiting in the dead-letter list, however old.
+  readonly deadLetters: number;
+}
+
 export interface RunRepository {
   startRun(newRun: NewRun): Promise<StartedRun>;
   findRun(runId: string): Promise<Run | undefined>;
@@ -49,4 +85,8 @@ export interface RunRepository {
   // only one reopens it.
   reopenDeadLetter(runId: string): Promise<Run | undefined>;
   listDeadLetters(): Promise<readonly Run[]>;
+  listRuns(query: RunListQuery): Promise<RunPage>;
+  // In the order the steps first ran. Empty for a run with no steps or no run.
+  listSteps(runId: string): Promise<readonly StepRecord[]>;
+  summarize(since: Date): Promise<RunSummary>;
 }

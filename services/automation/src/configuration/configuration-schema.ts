@@ -75,6 +75,9 @@ const environmentVariablesSchema = z.object({
   EMAIL_SENDER: z.enum(["log", "brevo"]).default("log"),
   BREVO_API_KEY: z.string().min(1).optional(),
   EMAIL_FROM_ADDRESS: z.email({ error: "must be an email address" }).optional(),
+  POST_SCHEDULER: z.enum(["log", "buffer"]).default("log"),
+  BUFFER_API_KEY: z.string().min(1).optional(),
+  BUFFER_LINKEDIN_CHANNEL_ID: z.string().min(1).optional(),
   REPLY_ESCALATION_MINUTES: z.coerce.number().int().min(1).max(10_080).default(120),
   ESCALATION_CHECK_SECONDS: z.coerce.number().int().min(5).max(3600).default(60),
   INTEGRATION_TIMEOUT_SECONDS: z.coerce.number().int().min(1).max(120).default(15),
@@ -163,6 +166,17 @@ export type EmailConfiguration =
       readonly timeoutMilliseconds: number;
     };
 
+// Where approved posts are scheduled. Buffer posts to the channels it has an
+// id for; log writes every LinkedIn post to the service log.
+export type PostSchedulerConfiguration =
+  | { readonly adapter: "log" }
+  | {
+      readonly adapter: "buffer";
+      readonly apiKey: string;
+      readonly channelIds: { readonly linkedin: string };
+      readonly timeoutMilliseconds: number;
+    };
+
 export interface ReplyConfiguration {
   readonly escalationMinutes: number;
   readonly escalationCheckMilliseconds: number;
@@ -239,8 +253,15 @@ export const configurationSchema = environmentVariablesSchema.transform((variabl
       context.issues.push(missing(variable, "is required when EMAIL_SENDER is brevo"));
     }
   }
+  const postScheduler = toPostSchedulerConfiguration(variables);
+  for (const variable of ["BUFFER_API_KEY", "BUFFER_LINKEDIN_CHANNEL_ID"] as const) {
+    if (variables.POST_SCHEDULER === "buffer" && variables[variable] === undefined) {
+      context.issues.push(missing(variable, "is required when POST_SCHEDULER is buffer"));
+    }
+  }
   if (
     runStore === undefined ||
+    postScheduler === undefined ||
     model === undefined ||
     embeddings === undefined ||
     crm === undefined ||
@@ -271,6 +292,7 @@ export const configurationSchema = environmentVariablesSchema.transform((variabl
     crm,
     teamChat,
     email,
+    postScheduler,
     replies: {
       escalationMinutes: variables.REPLY_ESCALATION_MINUTES,
       escalationCheckMilliseconds: variables.ESCALATION_CHECK_SECONDS * 1000,
@@ -376,6 +398,26 @@ function toEmailConfiguration(variables: EnvironmentVariables): EmailConfigurati
     adapter: "brevo",
     apiKey: variables.BREVO_API_KEY,
     fromAddress: variables.EMAIL_FROM_ADDRESS,
+    timeoutMilliseconds: variables.INTEGRATION_TIMEOUT_SECONDS * 1000,
+  };
+}
+
+function toPostSchedulerConfiguration(
+  variables: EnvironmentVariables,
+): PostSchedulerConfiguration | undefined {
+  if (variables.POST_SCHEDULER === "log") {
+    return { adapter: "log" };
+  }
+  if (
+    variables.BUFFER_API_KEY === undefined ||
+    variables.BUFFER_LINKEDIN_CHANNEL_ID === undefined
+  ) {
+    return undefined;
+  }
+  return {
+    adapter: "buffer",
+    apiKey: variables.BUFFER_API_KEY,
+    channelIds: { linkedin: variables.BUFFER_LINKEDIN_CHANNEL_ID },
     timeoutMilliseconds: variables.INTEGRATION_TIMEOUT_SECONDS * 1000,
   };
 }

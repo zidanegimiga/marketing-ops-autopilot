@@ -48,6 +48,7 @@ describe("loadConfiguration", () => {
       crm: { adapter: "memory" },
       teamChat: { adapter: "log" },
       email: { adapter: "log" },
+      postScheduler: { adapter: "log" },
       replies: { escalationMinutes: 120, escalationCheckMilliseconds: 60_000 },
       reporting: {
         timeZone: "Africa/Nairobi",
@@ -91,6 +92,7 @@ describe("loadConfiguration", () => {
       crm: { adapter: "memory" },
       teamChat: { adapter: "log" },
       email: { adapter: "log" },
+      postScheduler: { adapter: "log" },
       replies: { escalationMinutes: 120, escalationCheckMilliseconds: 60_000 },
       reporting: {
         timeZone: "Africa/Nairobi",
@@ -512,6 +514,30 @@ describe("integrations", () => {
       "EMAIL_FROM_ADDRESS: is required when EMAIL_SENDER is brevo",
     ]);
     expect(badAddress.issues).toEqual(["EMAIL_FROM_ADDRESS: must be an email address"]);
+  });
+
+  it("reads the Buffer settings and names any that are missing", () => {
+    const { postScheduler } = loadConfiguration({
+      ...required,
+      RUN_STORE: "memory",
+      POST_SCHEDULER: "buffer",
+      BUFFER_API_KEY: "test-buffer-key",
+      BUFFER_LINKEDIN_CHANNEL_ID: "linkedin-channel-1",
+    });
+    const missingSettings = captureConfigurationError(() =>
+      loadConfiguration({ ...required, RUN_STORE: "memory", POST_SCHEDULER: "buffer" }),
+    );
+
+    expect(postScheduler).toEqual({
+      adapter: "buffer",
+      apiKey: "test-buffer-key",
+      channelIds: { linkedin: "linkedin-channel-1" },
+      timeoutMilliseconds: 15_000,
+    });
+    expect(missingSettings.issues).toEqual([
+      "BUFFER_API_KEY: is required when POST_SCHEDULER is buffer",
+      "BUFFER_LINKEDIN_CHANNEL_ID: is required when POST_SCHEDULER is buffer",
+    ]);
   });
 
   it("reads the escalation timing", () => {

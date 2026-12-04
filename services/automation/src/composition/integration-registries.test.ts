@@ -2,6 +2,7 @@ import type { FastifyBaseLogger } from "fastify";
 import { describe, expect, it } from "vitest";
 import { createCrm } from "./crm-registry.ts";
 import { createEmailSender } from "./email-sender-registry.ts";
+import { createPostScheduler } from "./post-scheduler-registry.ts";
 import { createTeamChat } from "./team-chat-registry.ts";
 
 const fetch = async () => new Response();
@@ -59,5 +60,22 @@ describe("email sender registry", () => {
     ],
   ])("builds the adapter named in the configuration", (configuration, name) => {
     expect(createEmailSender(configuration, { fetch, logger }).name).toBe(name);
+  });
+});
+
+describe("post scheduler registry", () => {
+  it.each([
+    [{ adapter: "log" } as const, "log"],
+    [
+      {
+        adapter: "buffer",
+        apiKey: "test-buffer-key",
+        channelIds: { linkedin: "linkedin-channel-1" },
+        timeoutMilliseconds: 15_000,
+      } as const,
+      "buffer",
+    ],
+  ])("builds the adapter named in the configuration", (configuration, name) => {
+    expect(createPostScheduler(configuration, { fetch, logger }).name).toBe(name);
   });
 });

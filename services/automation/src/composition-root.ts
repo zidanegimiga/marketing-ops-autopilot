@@ -5,6 +5,7 @@ import { createEmbedder } from "./composition/embedder-registry.ts";
 import { selectLeadStrategies } from "./composition/lead-strategy-registry.ts";
 import { createMarketingSources } from "./composition/marketing-source-registry.ts";
 import { createModelProvider } from "./composition/model-provider-registry.ts";
+import { createPostScheduler } from "./composition/post-scheduler-registry.ts";
 import { createReportSheet } from "./composition/report-sheet-registry.ts";
 import { createRunStore, type RunStore } from "./composition/run-store-registry.ts";
 import { createTeamChat } from "./composition/team-chat-registry.ts";
@@ -90,6 +91,10 @@ export function buildAutomationService(
         reportSheet: createReportSheet(configuration.reporting.sheet, { fetch, clock }),
         knowledge,
         contentDrafts: runStore.contentDrafts,
+        postScheduler: createPostScheduler(configuration.postScheduler, {
+          fetch,
+          logger: server.log,
+        }),
         timeZone: configuration.reporting.timeZone,
         clock,
       }),

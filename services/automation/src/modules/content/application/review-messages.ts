@@ -108,6 +108,8 @@ export interface ReviewOutcome {
   readonly edited: boolean;
   readonly title: string;
   readonly body: string;
+  // When an approved post goes out, such as "Tuesday 8 December at 09:00".
+  readonly goesOutOn?: string;
 }
 
 // The draft's message as it was, with the buttons replaced by the decision,
@@ -132,6 +134,7 @@ export function draftMessageAfterReview(message: TeamMessage, review: ReviewOutc
             quoted: true,
           }
         : { text: `Approved by ${review.reviewedBy}.` },
+      ...(review.goesOutOn === undefined ? [] : [{ text: `Goes out on ${review.goesOutOn}.` }]),
     ],
   };
 }

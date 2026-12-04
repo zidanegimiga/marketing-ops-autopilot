@@ -1,9 +1,11 @@
 import type { ContentDraftRepository } from "../modules/content/application/content-draft-repository.ts";
 import { createDraftChannel } from "../modules/content/application/draft-channel.ts";
 import { createFindExamples } from "../modules/content/application/find-examples.ts";
+import type { PostScheduler } from "../modules/content/application/post-scheduler.ts";
 import { createRepurposeContentWorkflow } from "../modules/content/application/repurpose-content-workflow.ts";
 import { createReviewContentDraftWorkflow } from "../modules/content/application/review-content-draft-workflow.ts";
 import { allChannelBriefs } from "../modules/content/domain/channel-briefs.ts";
+import { linkedInPostingSchedule } from "../modules/content/domain/posting-slots.ts";
 import type { Crm } from "../modules/crm/application/crm.ts";
 import type { EmailSender } from "../modules/email/application/email-sender.ts";
 import type { KnowledgeBase } from "../modules/knowledge/application/knowledge-base.ts";
@@ -41,6 +43,7 @@ export interface WorkflowDependencies {
   readonly reportSheet: ReportSheet;
   readonly knowledge: KnowledgeBase;
   readonly contentDrafts: ContentDraftRepository;
+  readonly postScheduler: PostScheduler;
   readonly timeZone: string;
   readonly clock: Clock;
 }
@@ -60,6 +63,7 @@ export function createWorkflowDefinitions({
   reportSheet,
   knowledge,
   contentDrafts,
+  postScheduler,
   timeZone,
   clock,
 }: WorkflowDependencies): WorkflowDefinition[] {
@@ -107,6 +111,8 @@ export function createWorkflowDefinitions({
       drafts: contentDrafts,
       knowledge,
       teamChat,
+      scheduler: postScheduler,
+      postingSchedule: linkedInPostingSchedule,
       clock,
       timeZone,
     }),

@@ -53,7 +53,7 @@ function slackInteraction(payload: unknown) {
   };
 }
 
-it("drafts from a blog post, posts the drafts for review, and files an approved one", async () => {
+it("drafts from a blog post, posts the drafts for review, and files and schedules an approved one", async () => {
   const slack = createFakeSlack();
   const configuration = loadConfiguration({
     NODE_ENV: "test",
@@ -117,7 +117,12 @@ it("drafts from a blog post, posts the drafts for review, and files an approved 
     body: { channel: "C0MARKETING", ts: "1765094400.000203" },
   });
   expect(JSON.stringify(slack.calls[5]?.body.blocks)).toContain("Approved by wanjiru.");
-  expect((await runStore.contentDrafts.find(draftId))?.status).toBe("approved");
+  expect(JSON.stringify(slack.calls[5]?.body.blocks)).toContain("Goes out on");
+  expect(await runStore.contentDrafts.find(draftId)).toMatchObject({
+    status: "approved",
+    publishAt: expect.any(Date),
+    scheduledPost: { scheduler: "log", postId: `log:${draftId}` },
+  });
   const [match] = await runStore.knowledge.search(
     (await embedder.embed(["Most homes need 125 mm gutters."], "query"))[0] ?? [],
     { embeddingModel: embedder.model, kinds: ["approved_post"], limit: 1 },

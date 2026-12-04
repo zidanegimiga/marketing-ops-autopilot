@@ -124,6 +124,11 @@ describe("review messages", () => {
       body: "We fit wider gutters.",
     });
     const rejected = draftMessageAfterReview(posted, { ...review, decision: "rejected" });
+    const scheduled = draftMessageAfterReview(posted, {
+      ...review,
+      decision: "approved",
+      goesOutOn: "Tuesday 8 December at 09:00",
+    });
 
     expect(approved.actions).toEqual([]);
     expect(approved.sections.at(-1)).toEqual({ text: "Approved by wanjiru." });
@@ -132,6 +137,10 @@ describe("review messages", () => {
       text: "How we fit them\n\nWe fit wider gutters.",
       quoted: true,
     });
+    expect(scheduled.sections.slice(-2)).toEqual([
+      { text: "Approved by wanjiru." },
+      { text: "Goes out on Tuesday 8 December at 09:00." },
+    ]);
     expect(rejected.actions).toEqual([]);
     expect(rejected.sections.at(-1)).toEqual({ text: "Rejected by wanjiru." });
     expect(rejected.headline).toBe(posted.headline);

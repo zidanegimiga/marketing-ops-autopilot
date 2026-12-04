@@ -6,8 +6,11 @@ import type { WorkflowDefinition } from "../../runs/application/workflow-definit
 import { permanentFailure } from "../../runs/domain/step-failure.ts";
 import type { TeamChat } from "../../team-chat/application/team-chat.ts";
 import type { ContentChannel } from "../domain/channel-brief.ts";
+import { channelBriefs } from "../domain/channel-briefs.ts";
 import type { ReviewMessage } from "../domain/content-draft.ts";
+import { describeSlot, type PostingSchedule, upcomingSlots } from "../domain/posting-slots.ts";
 import type { ContentDraftRepository } from "./content-draft-repository.ts";
+import type { PostScheduler } from "./post-scheduler.ts";
 import { draftMessageAfterReview, reviewContentDraftWorkflow } from "./review-messages.ts";
 
 // Started by a button press or the edit form. Title and body are present only
@@ -26,9 +29,14 @@ export interface ReviewContentDraftDependencies {
   readonly drafts: ContentDraftRepository;
   readonly knowledge: Pick<KnowledgeBase, "add">;
   readonly teamChat: TeamChat;
+  readonly scheduler: PostScheduler;
+  readonly postingSchedule: PostingSchedule;
   readonly clock: Clock;
   readonly timeZone: string;
 }
+
+// How far ahead to look for a free slot: twelve weeks of weekdays.
+const slotsToTry = 60;
 
 // What the run needs from the stored draft, kept as the first step's output
 // so a resent run works from the same text.
@@ -44,7 +52,7 @@ interface DraftToReview {
 export function createReviewContentDraftWorkflow(
   dependencies: ReviewContentDraftDependencies,
 ): WorkflowDefinition<ReviewContentDraftInput> {
-  const { drafts, knowledge, teamChat, clock, timeZone } = dependencies;
+  const { drafts, knowledge, teamChat, scheduler, postingSchedule, clock, timeZone } = dependencies;
   return {
     name: reviewContentDraftWorkflow,
     // Copying an approved piece into the shared folder and noting who approved it.
@@ -110,6 +118,37 @@ export function createReviewContentDraftWorkflow(
         );
       }
 
+      // Pieces for a channel the scheduler posts to are queued. The slot is
+      // reserved before the scheduler is called, and each call is its own
+      // step, so a retry never schedules twice.
+      let goesOutOn: string | undefined;
+      if (input.decision === "approved" && scheduler.channels.includes(draft.channel)) {
+        const publishAt = await steps.run("reserve-slot", async () => {
+          const slot = await drafts.reserveSlot(
+            input.draftId,
+            upcomingSlots(new Date(reviewedAt), timeZone, postingSchedule, slotsToTry),
+          );
+          if (slot === null) {
+            throw permanentFailure(
+              `Every ${channelBriefs[draft.channel].label} slot in the next twelve weeks is taken`,
+            );
+          }
+          return slot.toISOString();
+        });
+        const post = await steps.run("schedule-post", () =>
+          scheduler.schedule({
+            draftId: input.draftId,
+            channel: draft.channel,
+            text: draft.body,
+            publishAt: new Date(publishAt),
+          }),
+        );
+        await steps.run("record-scheduled-post", () =>
+          drafts.recordScheduledPost(input.draftId, post),
+        );
+        goesOutOn = describeSlot(new Date(publishAt), timeZone);
+      }
+
       const { reviewMessage } = draft;
       if (reviewMessage !== null) {
         await steps.run("update-message", () =>
@@ -121,6 +160,7 @@ export function createReviewContentDraftWorkflow(
               edited: draft.edited,
               title: draft.title,
               body: draft.body,
+              ...(goesOutOn === undefined ? {} : { goesOutOn }),
             }),
           ),
         );

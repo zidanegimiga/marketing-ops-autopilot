@@ -9,6 +9,8 @@ import { createRecordingTeamChat } from "../../team-chat/testing/recording-team-
 import { createExportFolderSource } from "../adapters/exports/export-folder-source.ts";
 import { exportFormats } from "../adapters/exports/export-formats.ts";
 import { createInMemoryReportRepository } from "../adapters/in-memory/in-memory-report-repository.ts";
+import type { WeekFeedback } from "../domain/feedback-themes.ts";
+import type { FeedbackSource } from "./feedback-source.ts";
 import type { MarketingSource } from "./marketing-source.ts";
 import type { ReportSheet } from "./report-sheet.ts";
 import { createWeeklyReportWorkflow } from "./weekly-report-workflow.ts";
@@ -33,9 +35,23 @@ interface Options {
   readonly sources?: MarketingSource[];
   readonly answers?: object[];
   readonly sheet?: ReportSheet;
+  readonly feedback?: FeedbackSource;
 }
 
-function buildWorkflow({ sources, answers = [], sheet }: Options = {}) {
+const leakAnswered = (minutesToFirstResponse: number | null): WeekFeedback => ({
+  sentiment: "negative",
+  topic: "Leak after work",
+  urgent: false,
+  minutesToFirstResponse,
+});
+
+// Two negative items in the reported week, one in the week before.
+const sampleFeedback: FeedbackSource = {
+  listFeedback: async (week) =>
+    week.start === "2026-11-30" ? [leakAnswered(136), leakAnswered(null)] : [leakAnswered(300)],
+};
+
+function buildWorkflow({ sources, answers = [], sheet, feedback }: Options = {}) {
   const reports = createInMemoryReportRepository();
   const { chat, posts } = createRecordingTeamChat();
   const sheetWrites: string[][] = [];
@@ -51,6 +67,7 @@ function buildWorkflow({ sources, answers = [], sheet }: Options = {}) {
   const workflow = createWeeklyReportWorkflow({
     sources:
       sources ?? exportFormats.map((format) => createExportFolderSource(sampleExports, format)),
+    feedback: feedback ?? sampleFeedback,
     reports,
     writeSummary: createWriteSummary(createGenerateStructured(provider)),
     teamChat: chat,
@@ -75,6 +92,7 @@ describe("weekly report workflow", () => {
       "read-meta-ads",
       "read-hubspot",
       "read-brevo",
+      "read-feedback",
       "save-table",
       "write-summary",
       "save-summary",
@@ -125,6 +143,13 @@ describe("weekly report workflow", () => {
         }),
       },
     ]);
+    expect(posts[0]?.message.sections).toContainEqual({
+      title: "Customer feedback",
+      text: [
+        "2 reviews and support emails, 2 negative. Last week: 1, 1 negative.",
+        "First response to negative items: 2 hours 16 minutes at the median, 1 of 2 answered. Last week: 5 hours.",
+      ].join("\n"),
+    });
   });
 
   it("reports a named week, such as one reported again after fixing an export", async () => {

@@ -7,7 +7,7 @@ Status: Proposed
 
 Halden gets Google reviews, Facebook reviews and support emails. Unhappy customers wait longest: someone has to notice the review, look the customer up in HubSpot, find the warranty terms and write something careful. The plan asks for each item to be classified, for negative ones to reach Slack with the customer's history and a drafted reply that cites where its facts come from, and for the themes to feed the weekly report. The measure is the time to first response on negative items.
 
-This is built in parts: the classification and the cited reply, the triage workflow with HubSpot and Slack, replying from Slack, and then the report.
+This is built in parts: the classification and the cited reply, the triage workflow with HubSpot and Slack, replying from Slack, the report, and then the n8n intake.
 
 ## Decision
 
@@ -72,7 +72,16 @@ The CRM port gets `findCustomer`, which matches by email, then phone, and return
 - Each press becomes a `respond-to-feedback` run with the trigger key `respond:<feedback id>`, so the first response wins, as with content reviews.
 - **Edit** opens a form with the subject (`Re:` and the customer's subject) and the drafted text. What the person submits is sent as written; it is their own words, so the reply checks do not run on it.
 - Steps: `check-feedback`, `send-email` (emails only, through the email sender port already used for lead replies), `record-response`, then `update-alert`, which replaces the buttons with who answered, how, and how long after the item arrived, and the edited text when it was edited.
-- The response is recorded on `feedback_items` with a conditional update, so only the first one counts. The time to first response is the gap between `receivedAt` and the recorded time, rounded to the minute; the weekly report uses it next.
+- The response is recorded on `feedback_items` with a conditional update, so only the first one counts. The time to first response is the gap between `receivedAt` and the recorded time, rounded to the minute.
+
+### In the weekly report
+
+- The Monday report ends with a "Customer feedback" section: how many reviews and support emails arrived, how many were negative or urgent, and last week's counts beside them.
+- Then the median time to first response on negative items, with how many have been answered, and last week's median. The median rather than the mean, so one item left over a long weekend does not hide an otherwise quick week. Items not answered yet are counted as unanswered, not left out silently.
+- Then a table of themes: each topic this week and last week, and how many this week were negative, busiest first.
+- An item belongs to the week of its arrival date in `TIME_ZONE`, like the marketing figures. Both weeks are read when the report runs, so an item from last week answered since then counts as answered.
+- The reporting module reads feedback through its own port, `FeedbackSource`, with an adapter in the support module over the feedback store. The report does not depend on how feedback is stored.
+- The feedback figures are not part of the report table, so they are not in the written summary, the stored report or the sheet. They are counts, not channel metrics, and the model is not asked to comment on them.
 
 ### The evaluation
 
@@ -84,4 +93,6 @@ The CRM port gets `findCustomer`, which matches by email, then phone, and return
 - Reviews with a name only never show HubSpot history. A person can still search HubSpot by hand from the message.
 - Replies cannot promise money unless a policy covers it. Some good replies will be withheld for that; the reviewer writes those.
 - Marking a review as replied takes the person's word for it. The time recorded is when they pressed the button, which may be later than when they actually answered.
+- An item that arrives late on Sunday is usually unanswered when the report runs at 07:00 on Monday. The answered count shows it, and the next week's report shows the item as answered in its "last week" figures.
+- The feedback figures are only in the Slack message. A week reported again shows the feedback as it stands then.
 - The topic list will need changing as real feedback arrives; changing it changes how past weeks compare in the report.

@@ -189,6 +189,8 @@ pnpm send-webhook weekly-report /tmp/week.json
 
 It saves the table, writes the summary with the model, and posts the report to `SLACK_MARKETING_CHANNEL`, or the leads channel when that is empty. With `TEAM_CHAT=log` the message is in the service log. Leave out `week` to report the week that just ended. The run shows in the console; if an export was missing, put it in place and resend the run from there.
 
+The message ends with the week's reviews and support emails: how many were negative, how long negative ones waited for a first response at the median, and the topics they were about, each beside last week's figures. They come from the triaged items in the run store.
+
 `pnpm evaluate report-summary` checks the summary against three invented weeks.
 
 With `REPORT_SHEET=google_sheets`, the last step copies every stored week to a Google Sheet that a Looker Studio dashboard reads. Setting up the Google side and the dashboard is in [weekly-report-dashboard.md](weekly-report-dashboard.md). With the default, `none`, the step records that it skipped.

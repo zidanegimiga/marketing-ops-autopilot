@@ -26,6 +26,7 @@ import type { ReportSheet } from "../modules/reporting/application/report-sheet.
 import { createWeeklyReportWorkflow } from "../modules/reporting/application/weekly-report-workflow.ts";
 import { createWriteSummary } from "../modules/reporting/application/write-summary.ts";
 import type { WorkflowDefinition } from "../modules/runs/application/workflow-definition.ts";
+import { createFeedbackReportSource } from "../modules/support/adapters/report/feedback-report-source.ts";
 import { createClassifyFeedback } from "../modules/support/application/classify-feedback.ts";
 import { createDraftSupportReply } from "../modules/support/application/draft-support-reply.ts";
 import type { FeedbackRepository } from "../modules/support/application/feedback-repository.ts";
@@ -100,6 +101,7 @@ export function createWorkflowDefinitions({
     }),
     createWeeklyReportWorkflow({
       sources: marketingSources,
+      feedback: createFeedbackReportSource(feedback, timeZone),
       reports,
       writeSummary: createWriteSummary(generateStructured),
       teamChat,

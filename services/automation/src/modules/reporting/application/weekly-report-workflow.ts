@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { Clock } from "../../../shared/clock.ts";
 import type { WorkflowDefinition } from "../../runs/application/workflow-definition.ts";
 import type { PostedMessage, TeamChat } from "../../team-chat/application/team-chat.ts";
+import { buildFeedbackThemes, type WeekFeedback } from "../domain/feedback-themes.ts";
 import type { Measurement } from "../domain/measurement.ts";
 import { buildReportTable } from "../domain/report-table.ts";
 import {
@@ -11,6 +12,7 @@ import {
   type ReportWeek,
   weekStarting,
 } from "../domain/report-week.ts";
+import type { FeedbackSource } from "./feedback-source.ts";
 import type { MarketingSource } from "./marketing-source.ts";
 import { buildReportMessage } from "./report-message.ts";
 import type { ReportRepository } from "./report-repository.ts";
@@ -34,6 +36,7 @@ export type WeeklyReportInput = z.infer<typeof weeklyReportInputSchema>;
 
 export interface WeeklyReportDependencies {
   readonly sources: readonly MarketingSource[];
+  readonly feedback: FeedbackSource;
   readonly reports: ReportRepository;
   readonly writeSummary: WriteSummary;
   readonly teamChat: TeamChat;
@@ -47,10 +50,16 @@ interface SourceReading {
   readonly lastWeek: readonly Measurement[];
 }
 
+interface FeedbackReading {
+  readonly thisWeek: readonly WeekFeedback[];
+  readonly lastWeek: readonly WeekFeedback[];
+}
+
 export function createWeeklyReportWorkflow(
   dependencies: WeeklyReportDependencies,
 ): WorkflowDefinition<WeeklyReportInput> {
-  const { sources, reports, writeSummary, teamChat, sheet, clock, timeZone } = dependencies;
+  const { sources, feedback, reports, writeSummary, teamChat, sheet, clock, timeZone } =
+    dependencies;
   return {
     name: weeklyReportWorkflow,
     // Pulling five exports into a table and writing it up took a morning.
@@ -84,6 +93,18 @@ export function createWeeklyReportWorkflow(
         lastWeek: readings.flatMap((reading) => reading.lastWeek),
       });
 
+      // Read at report time, so items answered since the week ended count as
+      // answered for both weeks.
+      const feedbackThemes = buildFeedbackThemes(
+        await steps.run(
+          "read-feedback",
+          async (): Promise<FeedbackReading> => ({
+            thisWeek: await feedback.listFeedback(week),
+            lastWeek: await feedback.listFeedback(comparedWith),
+          }),
+        ),
+      );
+
       await steps.run("save-table", async () => {
         await reports.saveTable(table, steps.runId, clock.now());
         return { week: week.start, rows: table.rows.length };
@@ -96,7 +117,7 @@ export function createWeeklyReportWorkflow(
       await steps.run(
         "post-report",
         (): Promise<PostedMessage> =>
-          teamChat.post("marketing", buildReportMessage(table, outcome)),
+          teamChat.post("marketing", buildReportMessage(table, outcome, feedbackThemes)),
       );
       // After the post, so the sheet being down never holds up the message.
       // Every stored week is written, so the sheet matches the stored reports.

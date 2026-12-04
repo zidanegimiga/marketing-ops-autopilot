@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { buildFeedbackThemes, type FeedbackThemes } from "../domain/feedback-themes.ts";
 import type { SummaryOutcome } from "../domain/report-summary.ts";
 import type { ReportTable } from "../domain/report-table.ts";
 import { buildReportMessage } from "./report-message.ts";
@@ -58,9 +59,28 @@ const written: SummaryOutcome = {
   dropped: [],
 };
 
+const noFeedback = buildFeedbackThemes({ thisWeek: [], lastWeek: [] });
+
+const negative = (topic: string, minutesToFirstResponse: number | null, urgent = false) => ({
+  sentiment: "negative" as const,
+  topic,
+  urgent,
+  minutesToFirstResponse,
+});
+
+const feedback: FeedbackThemes = buildFeedbackThemes({
+  thisWeek: [
+    negative("Leak after work", 136, true),
+    negative("Leak after work", 40),
+    negative("Delay", null),
+    { sentiment: "positive", topic: "Praise", urgent: false, minutesToFirstResponse: null },
+  ],
+  lastWeek: [negative("Delay", 300), negative("Delay", 500)],
+});
+
 describe("buildReportMessage", () => {
   it("leads with the week's main figures and the written summary", () => {
-    const message = buildReportMessage(table, written);
+    const message = buildReportMessage(table, written, noFeedback);
 
     expect(message.headline).toBe("Weekly marketing report, 30 November to 6 December 2026");
     expect(message.summary).toBe("Leads: 23, up 35.3% on last week. Storm searches picked up.");
@@ -86,10 +106,10 @@ describe("buildReportMessage", () => {
     ]);
   });
 
-  it("ends with leads and spend by channel in a fixed-width table", () => {
-    const message = buildReportMessage(table, written);
+  it("shows leads and spend by channel in a fixed-width table", () => {
+    const message = buildReportMessage(table, written, noFeedback);
 
-    expect(message.sections.at(-1)).toEqual({
+    expect(message.sections.find(({ title }) => title === "By channel")).toEqual({
       title: "By channel",
       preformatted: true,
       text: [
@@ -101,19 +121,79 @@ describe("buildReportMessage", () => {
   });
 
   it("says why the summary was left out and still posts every figure", () => {
-    const message = buildReportMessage(table, {
-      status: "withheld",
-      problems: ["highlight 1 picks Meta Ads leads, which has no figures"],
-      model: "scripted-model",
-      attempts: 2,
-    });
+    const message = buildReportMessage(
+      table,
+      {
+        status: "withheld",
+        problems: ["highlight 1 picks Meta Ads leads, which has no figures"],
+        model: "scripted-model",
+        attempts: 2,
+      },
+      noFeedback,
+    );
 
     expect(message.summary).toBe("Weekly marketing report: 23 leads");
     expect(message.sections[0]).toEqual({
       title: "Summary left out",
       text: "The written summary did not pass its checks against the table, so only the figures are posted. They are complete.",
     });
-    expect(message.sections).toHaveLength(2);
+    expect(message.sections).toHaveLength(3);
     expect(message.fields).toHaveLength(4);
+  });
+
+  it("ends with the feedback, its themes and how long negative items waited", () => {
+    const message = buildReportMessage(table, written, feedback);
+
+    expect(message.sections.slice(-2)).toEqual([
+      {
+        title: "Customer feedback",
+        text: [
+          "4 reviews and support emails, 3 negative, 1 urgent. Last week: 2, 2 negative.",
+          "First response to negative items: 1 hour 28 minutes at the median, 2 of 3 answered. Last week: 6 hours 40 minutes.",
+        ].join("\n"),
+      },
+      {
+        title: "Feedback themes",
+        preformatted: true,
+        text: [
+          "Topic            This week  Last week  Negative",
+          "Leak after work          2          0         2",
+          "Delay                    1          2         1",
+          "Praise                   1          0         0",
+        ].join("\n"),
+      },
+    ]);
+  });
+
+  it.each([
+    [
+      "nothing came in either week",
+      { thisWeek: [], lastWeek: [] },
+      "No reviews or support emails this week or last.",
+    ],
+    [
+      "no item was negative",
+      {
+        thisWeek: [
+          {
+            sentiment: "neutral" as const,
+            topic: "Pricing",
+            urgent: false,
+            minutesToFirstResponse: null,
+          },
+        ],
+        lastWeek: [],
+      },
+      "1 review or support email, 0 negative. Last week: 0, 0 negative.\nNo negative items this week.",
+    ],
+    [
+      "no negative item has been answered",
+      { thisWeek: [negative("Delay", null), negative("Delay", null)], lastWeek: [] },
+      "2 reviews and support emails, 2 negative. Last week: 0, 0 negative.\nNone of the 2 negative items has been answered yet.",
+    ],
+  ])("says so when %s", (_case, items, text) => {
+    const message = buildReportMessage(table, written, buildFeedbackThemes(items));
+
+    expect(message.sections.find(({ title }) => title === "Customer feedback")?.text).toBe(text);
   });
 });

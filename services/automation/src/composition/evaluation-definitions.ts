@@ -5,6 +5,8 @@ import { createDraftReply } from "../modules/leads/application/draft-reply.ts";
 import { createReadEnquiry } from "../modules/leads/application/read-enquiry.ts";
 import { createReplyDraftingEvaluation } from "../modules/leads/application/reply-drafting-evaluation.ts";
 import type { GenerateStructured } from "../modules/models/application/generate-structured.ts";
+import { createReportSummaryEvaluation } from "../modules/reporting/application/report-summary-evaluation.ts";
+import { createWriteSummary } from "../modules/reporting/application/write-summary.ts";
 
 export interface EvaluationDependencies {
   readonly generateStructured: GenerateStructured;
@@ -18,6 +20,7 @@ export function createEvaluationDefinitions({
   const definitions: EvaluationDefinition[] = [
     createContactExtractionEvaluation(createReadEnquiry(generateStructured)),
     createReplyDraftingEvaluation(createDraftReply(generateStructured), haldenServiceAreas),
+    createReportSummaryEvaluation(createWriteSummary(generateStructured)),
   ];
   return new Map(definitions.map((definition) => [definition.name, definition]));
 }

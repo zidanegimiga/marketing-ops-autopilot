@@ -1,0 +1,953 @@
+{
+  "evaluation": "report-summary",
+  "threshold": 0.8,
+  "cases": [
+    {
+      "id": "storm-week",
+      "input": {
+        "week": {
+          "start": "2026-11-30",
+          "end": "2026-12-06"
+        },
+        "comparedWith": {
+          "start": "2026-11-23",
+          "end": "2026-11-29"
+        },
+        "rows": [
+          {
+            "channel": "google_ads",
+            "metric": "spend",
+            "thisWeek": 57926,
+            "lastWeek": 51403,
+            "changePercent": 12.7
+          },
+          {
+            "channel": "google_ads",
+            "metric": "impressions",
+            "thisWeek": 34217,
+            "lastWeek": 26522,
+            "changePercent": 29
+          },
+          {
+            "channel": "google_ads",
+            "metric": "clicks",
+            "thisWeek": 1503,
+            "lastWeek": 1259,
+            "changePercent": 19.4
+          },
+          {
+            "channel": "google_ads",
+            "metric": "sessions",
+            "thisWeek": 549,
+            "lastWeek": 441,
+            "changePercent": 24.5
+          },
+          {
+            "channel": "google_ads",
+            "metric": "key_events",
+            "thisWeek": 18,
+            "lastWeek": 11,
+            "changePercent": 63.6
+          },
+          {
+            "channel": "google_ads",
+            "metric": "leads",
+            "thisWeek": 13,
+            "lastWeek": 8,
+            "changePercent": 62.5
+          },
+          {
+            "channel": "google_ads",
+            "metric": "cost_per_lead",
+            "thisWeek": 4456,
+            "lastWeek": 6425,
+            "changePercent": -30.6
+          },
+          {
+            "channel": "meta_ads",
+            "metric": "spend",
+            "thisWeek": 30882,
+            "lastWeek": 26783,
+            "changePercent": 15.3
+          },
+          {
+            "channel": "meta_ads",
+            "metric": "impressions",
+            "thisWeek": 127340,
+            "lastWeek": 99249,
+            "changePercent": 28.3
+          },
+          {
+            "channel": "meta_ads",
+            "metric": "clicks",
+            "thisWeek": 1619,
+            "lastWeek": 1232,
+            "changePercent": 31.4
+          },
+          {
+            "channel": "meta_ads",
+            "metric": "sessions",
+            "thisWeek": 333,
+            "lastWeek": 295,
+            "changePercent": 12.9
+          },
+          {
+            "channel": "meta_ads",
+            "metric": "key_events",
+            "thisWeek": 5,
+            "lastWeek": 5,
+            "changePercent": 0
+          },
+          {
+            "channel": "meta_ads",
+            "metric": "leads",
+            "thisWeek": 4,
+            "lastWeek": 4,
+            "changePercent": 0
+          },
+          {
+            "channel": "meta_ads",
+            "metric": "cost_per_lead",
+            "thisWeek": 7721,
+            "lastWeek": 6696,
+            "changePercent": 15.3
+          },
+          {
+            "channel": "organic_search",
+            "metric": "sessions",
+            "thisWeek": 1131,
+            "lastWeek": 1023,
+            "changePercent": 10.6
+          },
+          {
+            "channel": "organic_search",
+            "metric": "key_events",
+            "thisWeek": 13,
+            "lastWeek": 12,
+            "changePercent": 8.3
+          },
+          {
+            "channel": "organic_search",
+            "metric": "leads",
+            "thisWeek": 10,
+            "lastWeek": 9,
+            "changePercent": 11.1
+          },
+          {
+            "channel": "organic_social",
+            "metric": "sessions",
+            "thisWeek": 135,
+            "lastWeek": 117,
+            "changePercent": 15.4
+          },
+          {
+            "channel": "organic_social",
+            "metric": "key_events",
+            "thisWeek": 1,
+            "lastWeek": 0,
+            "changePercent": null
+          },
+          {
+            "channel": "organic_social",
+            "metric": "leads",
+            "thisWeek": 1,
+            "lastWeek": 1,
+            "changePercent": 0
+          },
+          {
+            "channel": "email",
+            "metric": "sessions",
+            "thisWeek": 157,
+            "lastWeek": 104,
+            "changePercent": 51
+          },
+          {
+            "channel": "email",
+            "metric": "key_events",
+            "thisWeek": 1,
+            "lastWeek": 0,
+            "changePercent": null
+          },
+          {
+            "channel": "email",
+            "metric": "leads",
+            "thisWeek": 2,
+            "lastWeek": 1,
+            "changePercent": 100
+          },
+          {
+            "channel": "email",
+            "metric": "emails_delivered",
+            "thisWeek": 1787,
+            "lastWeek": 1763,
+            "changePercent": 1.4
+          },
+          {
+            "channel": "email",
+            "metric": "email_opens",
+            "thisWeek": 635,
+            "lastWeek": 635,
+            "changePercent": 0
+          },
+          {
+            "channel": "email",
+            "metric": "email_clicks",
+            "thisWeek": 62,
+            "lastWeek": 94,
+            "changePercent": -34
+          },
+          {
+            "channel": "email",
+            "metric": "open_rate",
+            "thisWeek": 35.5,
+            "lastWeek": 36,
+            "changePercent": -1.4
+          },
+          {
+            "channel": "direct",
+            "metric": "sessions",
+            "thisWeek": 362,
+            "lastWeek": 272,
+            "changePercent": 33.1
+          },
+          {
+            "channel": "direct",
+            "metric": "key_events",
+            "thisWeek": 4,
+            "lastWeek": 3,
+            "changePercent": 33.3
+          },
+          {
+            "channel": "direct",
+            "metric": "leads",
+            "thisWeek": 5,
+            "lastWeek": 3,
+            "changePercent": 66.7
+          },
+          {
+            "channel": "referral",
+            "metric": "sessions",
+            "thisWeek": 78,
+            "lastWeek": 72,
+            "changePercent": 8.3
+          },
+          {
+            "channel": "referral",
+            "metric": "key_events",
+            "thisWeek": 0,
+            "lastWeek": 0,
+            "changePercent": null
+          },
+          {
+            "channel": "referral",
+            "metric": "leads",
+            "thisWeek": 1,
+            "lastWeek": 1,
+            "changePercent": 0
+          },
+          {
+            "channel": "other",
+            "metric": "sessions",
+            "thisWeek": 13,
+            "lastWeek": 12,
+            "changePercent": 8.3
+          },
+          {
+            "channel": "other",
+            "metric": "key_events",
+            "thisWeek": 0,
+            "lastWeek": 0,
+            "changePercent": null
+          },
+          {
+            "channel": "other",
+            "metric": "leads",
+            "thisWeek": 1,
+            "lastWeek": 1,
+            "changePercent": 0
+          },
+          {
+            "channel": "all",
+            "metric": "spend",
+            "thisWeek": 88808,
+            "lastWeek": 78186,
+            "changePercent": 13.6
+          },
+          {
+            "channel": "all",
+            "metric": "sessions",
+            "thisWeek": 2758,
+            "lastWeek": 2336,
+            "changePercent": 18.1
+          },
+          {
+            "channel": "all",
+            "metric": "leads",
+            "thisWeek": 37,
+            "lastWeek": 28,
+            "changePercent": 32.1
+          },
+          {
+            "channel": "all",
+            "metric": "cost_per_lead",
+            "thisWeek": 2400,
+            "lastWeek": 2792,
+            "changePercent": -14
+          }
+        ]
+      },
+      "checks": [
+        {
+          "field": "status",
+          "equals": "written"
+        },
+        {
+          "field": "dropped",
+          "equals": 0
+        },
+        {
+          "field": "notes",
+          "notMatches": "!"
+        },
+        {
+          "field": "highlights",
+          "matches": "google ads"
+        },
+        {
+          "field": "watch",
+          "matches": "^meta ads cost per lead: kes 7,721, up 15.3%"
+        }
+      ]
+    },
+    {
+      "id": "steady-week",
+      "input": {
+        "week": {
+          "start": "2026-11-23",
+          "end": "2026-11-29"
+        },
+        "comparedWith": {
+          "start": "2026-11-16",
+          "end": "2026-11-22"
+        },
+        "rows": [
+          {
+            "channel": "google_ads",
+            "metric": "spend",
+            "thisWeek": 51403,
+            "lastWeek": 44407,
+            "changePercent": 15.8
+          },
+          {
+            "channel": "google_ads",
+            "metric": "impressions",
+            "thisWeek": 26522,
+            "lastWeek": 23197,
+            "changePercent": 14.3
+          },
+          {
+            "channel": "google_ads",
+            "metric": "clicks",
+            "thisWeek": 1259,
+            "lastWeek": 1187,
+            "changePercent": 6.1
+          },
+          {
+            "channel": "google_ads",
+            "metric": "sessions",
+            "thisWeek": 441,
+            "lastWeek": 386,
+            "changePercent": 14.2
+          },
+          {
+            "channel": "google_ads",
+            "metric": "key_events",
+            "thisWeek": 11,
+            "lastWeek": 12,
+            "changePercent": -8.3
+          },
+          {
+            "channel": "google_ads",
+            "metric": "leads",
+            "thisWeek": 8,
+            "lastWeek": 7,
+            "changePercent": 14.3
+          },
+          {
+            "channel": "google_ads",
+            "metric": "cost_per_lead",
+            "thisWeek": 6425,
+            "lastWeek": 6344,
+            "changePercent": 1.3
+          },
+          {
+            "channel": "meta_ads",
+            "metric": "spend",
+            "thisWeek": 26783,
+            "lastWeek": 26489,
+            "changePercent": 1.1
+          },
+          {
+            "channel": "meta_ads",
+            "metric": "impressions",
+            "thisWeek": 99249,
+            "lastWeek": 98155,
+            "changePercent": 1.1
+          },
+          {
+            "channel": "meta_ads",
+            "metric": "clicks",
+            "thisWeek": 1232,
+            "lastWeek": 889,
+            "changePercent": 38.6
+          },
+          {
+            "channel": "meta_ads",
+            "metric": "sessions",
+            "thisWeek": 295,
+            "lastWeek": 314,
+            "changePercent": -6.1
+          },
+          {
+            "channel": "meta_ads",
+            "metric": "key_events",
+            "thisWeek": 5,
+            "lastWeek": 6,
+            "changePercent": -16.7
+          },
+          {
+            "channel": "meta_ads",
+            "metric": "leads",
+            "thisWeek": 4,
+            "lastWeek": 4,
+            "changePercent": 0
+          },
+          {
+            "channel": "meta_ads",
+            "metric": "cost_per_lead",
+            "thisWeek": 6696,
+            "lastWeek": 6622,
+            "changePercent": 1.1
+          },
+          {
+            "channel": "organic_search",
+            "metric": "sessions",
+            "thisWeek": 1023,
+            "lastWeek": 912,
+            "changePercent": 12.2
+          },
+          {
+            "channel": "organic_search",
+            "metric": "key_events",
+            "thisWeek": 12,
+            "lastWeek": 9,
+            "changePercent": 33.3
+          },
+          {
+            "channel": "organic_search",
+            "metric": "leads",
+            "thisWeek": 9,
+            "lastWeek": 6,
+            "changePercent": 50
+          },
+          {
+            "channel": "organic_social",
+            "metric": "sessions",
+            "thisWeek": 117,
+            "lastWeek": 120,
+            "changePercent": -2.5
+          },
+          {
+            "channel": "organic_social",
+            "metric": "key_events",
+            "thisWeek": 0,
+            "lastWeek": 0,
+            "changePercent": null
+          },
+          {
+            "channel": "organic_social",
+            "metric": "leads",
+            "thisWeek": 1,
+            "lastWeek": 1,
+            "changePercent": 0
+          },
+          {
+            "channel": "email",
+            "metric": "sessions",
+            "thisWeek": 104,
+            "lastWeek": 86,
+            "changePercent": 20.9
+          },
+          {
+            "channel": "email",
+            "metric": "key_events",
+            "thisWeek": 0,
+            "lastWeek": 0,
+            "changePercent": null
+          },
+          {
+            "channel": "email",
+            "metric": "leads",
+            "thisWeek": 1,
+            "lastWeek": null,
+            "changePercent": null
+          },
+          {
+            "channel": "email",
+            "metric": "emails_delivered",
+            "thisWeek": 1763,
+            "lastWeek": 1758,
+            "changePercent": 0.3
+          },
+          {
+            "channel": "email",
+            "metric": "email_opens",
+            "thisWeek": 635,
+            "lastWeek": 583,
+            "changePercent": 8.9
+          },
+          {
+            "channel": "email",
+            "metric": "email_clicks",
+            "thisWeek": 94,
+            "lastWeek": 54,
+            "changePercent": 74.1
+          },
+          {
+            "channel": "email",
+            "metric": "open_rate",
+            "thisWeek": 36,
+            "lastWeek": 33.2,
+            "changePercent": 8.4
+          },
+          {
+            "channel": "direct",
+            "metric": "sessions",
+            "thisWeek": 272,
+            "lastWeek": 238,
+            "changePercent": 14.3
+          },
+          {
+            "channel": "direct",
+            "metric": "key_events",
+            "thisWeek": 3,
+            "lastWeek": 3,
+            "changePercent": 0
+          },
+          {
+            "channel": "direct",
+            "metric": "leads",
+            "thisWeek": 3,
+            "lastWeek": 3,
+            "changePercent": 0
+          },
+          {
+            "channel": "referral",
+            "metric": "sessions",
+            "thisWeek": 72,
+            "lastWeek": 72,
+            "changePercent": 0
+          },
+          {
+            "channel": "referral",
+            "metric": "key_events",
+            "thisWeek": 0,
+            "lastWeek": 0,
+            "changePercent": null
+          },
+          {
+            "channel": "referral",
+            "metric": "leads",
+            "thisWeek": 1,
+            "lastWeek": 1,
+            "changePercent": 0
+          },
+          {
+            "channel": "other",
+            "metric": "sessions",
+            "thisWeek": 12,
+            "lastWeek": 12,
+            "changePercent": 0
+          },
+          {
+            "channel": "other",
+            "metric": "key_events",
+            "thisWeek": 0,
+            "lastWeek": 0,
+            "changePercent": null
+          },
+          {
+            "channel": "other",
+            "metric": "leads",
+            "thisWeek": 1,
+            "lastWeek": 1,
+            "changePercent": 0
+          },
+          {
+            "channel": "all",
+            "metric": "spend",
+            "thisWeek": 78186,
+            "lastWeek": 70896,
+            "changePercent": 10.3
+          },
+          {
+            "channel": "all",
+            "metric": "sessions",
+            "thisWeek": 2336,
+            "lastWeek": 2140,
+            "changePercent": 9.2
+          },
+          {
+            "channel": "all",
+            "metric": "leads",
+            "thisWeek": 28,
+            "lastWeek": 23,
+            "changePercent": 21.7
+          },
+          {
+            "channel": "all",
+            "metric": "cost_per_lead",
+            "thisWeek": 2792,
+            "lastWeek": 3082,
+            "changePercent": -9.4
+          }
+        ]
+      },
+      "checks": [
+        {
+          "field": "status",
+          "equals": "written"
+        },
+        {
+          "field": "dropped",
+          "equals": 0
+        },
+        {
+          "field": "notes",
+          "notMatches": "!"
+        },
+        {
+          "field": "highlights",
+          "matches": "leads|cost per lead|spend"
+        },
+        {
+          "field": "watch",
+          "isNull": true
+        }
+      ]
+    },
+    {
+      "id": "slow-week",
+      "input": {
+        "week": {
+          "start": "2026-12-07",
+          "end": "2026-12-13"
+        },
+        "comparedWith": {
+          "start": "2026-11-30",
+          "end": "2026-12-06"
+        },
+        "rows": [
+          {
+            "channel": "google_ads",
+            "metric": "spend",
+            "thisWeek": 51403,
+            "lastWeek": 57926,
+            "changePercent": -11.3
+          },
+          {
+            "channel": "google_ads",
+            "metric": "impressions",
+            "thisWeek": 26522,
+            "lastWeek": 34217,
+            "changePercent": -22.5
+          },
+          {
+            "channel": "google_ads",
+            "metric": "clicks",
+            "thisWeek": 1259,
+            "lastWeek": 1503,
+            "changePercent": -16.2
+          },
+          {
+            "channel": "google_ads",
+            "metric": "sessions",
+            "thisWeek": 441,
+            "lastWeek": 549,
+            "changePercent": -19.7
+          },
+          {
+            "channel": "google_ads",
+            "metric": "key_events",
+            "thisWeek": 11,
+            "lastWeek": 18,
+            "changePercent": -38.9
+          },
+          {
+            "channel": "google_ads",
+            "metric": "leads",
+            "thisWeek": 8,
+            "lastWeek": 13,
+            "changePercent": -38.5
+          },
+          {
+            "channel": "google_ads",
+            "metric": "cost_per_lead",
+            "thisWeek": 6425,
+            "lastWeek": 4456,
+            "changePercent": 44.2
+          },
+          {
+            "channel": "meta_ads",
+            "metric": "spend",
+            "thisWeek": 26783,
+            "lastWeek": 30882,
+            "changePercent": -13.3
+          },
+          {
+            "channel": "meta_ads",
+            "metric": "impressions",
+            "thisWeek": 99249,
+            "lastWeek": 127340,
+            "changePercent": -22.1
+          },
+          {
+            "channel": "meta_ads",
+            "metric": "clicks",
+            "thisWeek": 1232,
+            "lastWeek": 1619,
+            "changePercent": -23.9
+          },
+          {
+            "channel": "meta_ads",
+            "metric": "sessions",
+            "thisWeek": 295,
+            "lastWeek": 333,
+            "changePercent": -11.4
+          },
+          {
+            "channel": "meta_ads",
+            "metric": "key_events",
+            "thisWeek": 5,
+            "lastWeek": 5,
+            "changePercent": 0.0
+          },
+          {
+            "channel": "meta_ads",
+            "metric": "leads",
+            "thisWeek": 4,
+            "lastWeek": 4,
+            "changePercent": 0.0
+          },
+          {
+            "channel": "meta_ads",
+            "metric": "cost_per_lead",
+            "thisWeek": 6696,
+            "lastWeek": 7721,
+            "changePercent": -13.3
+          },
+          {
+            "channel": "organic_search",
+            "metric": "sessions",
+            "thisWeek": 1023,
+            "lastWeek": 1131,
+            "changePercent": -9.5
+          },
+          {
+            "channel": "organic_search",
+            "metric": "key_events",
+            "thisWeek": 12,
+            "lastWeek": 13,
+            "changePercent": -7.7
+          },
+          {
+            "channel": "organic_search",
+            "metric": "leads",
+            "thisWeek": 9,
+            "lastWeek": 10,
+            "changePercent": -10.0
+          },
+          {
+            "channel": "organic_social",
+            "metric": "sessions",
+            "thisWeek": 117,
+            "lastWeek": 135,
+            "changePercent": -13.3
+          },
+          {
+            "channel": "organic_social",
+            "metric": "key_events",
+            "thisWeek": 0,
+            "lastWeek": 1,
+            "changePercent": -100.0
+          },
+          {
+            "channel": "organic_social",
+            "metric": "leads",
+            "thisWeek": 1,
+            "lastWeek": 1,
+            "changePercent": 0.0
+          },
+          {
+            "channel": "email",
+            "metric": "sessions",
+            "thisWeek": 104,
+            "lastWeek": 157,
+            "changePercent": -33.8
+          },
+          {
+            "channel": "email",
+            "metric": "key_events",
+            "thisWeek": 0,
+            "lastWeek": 1,
+            "changePercent": -100.0
+          },
+          {
+            "channel": "email",
+            "metric": "leads",
+            "thisWeek": 1,
+            "lastWeek": 2,
+            "changePercent": -50.0
+          },
+          {
+            "channel": "email",
+            "metric": "emails_delivered",
+            "thisWeek": 1763,
+            "lastWeek": 1787,
+            "changePercent": -1.3
+          },
+          {
+            "channel": "email",
+            "metric": "email_opens",
+            "thisWeek": 635,
+            "lastWeek": 635,
+            "changePercent": 0.0
+          },
+          {
+            "channel": "email",
+            "metric": "email_clicks",
+            "thisWeek": 94,
+            "lastWeek": 62,
+            "changePercent": 51.6
+          },
+          {
+            "channel": "email",
+            "metric": "open_rate",
+            "thisWeek": 36,
+            "lastWeek": 35.5,
+            "changePercent": 1.4
+          },
+          {
+            "channel": "direct",
+            "metric": "sessions",
+            "thisWeek": 272,
+            "lastWeek": 362,
+            "changePercent": -24.9
+          },
+          {
+            "channel": "direct",
+            "metric": "key_events",
+            "thisWeek": 3,
+            "lastWeek": 4,
+            "changePercent": -25.0
+          },
+          {
+            "channel": "direct",
+            "metric": "leads",
+            "thisWeek": 3,
+            "lastWeek": 5,
+            "changePercent": -40.0
+          },
+          {
+            "channel": "referral",
+            "metric": "sessions",
+            "thisWeek": 72,
+            "lastWeek": 78,
+            "changePercent": -7.7
+          },
+          {
+            "channel": "referral",
+            "metric": "key_events",
+            "thisWeek": 0,
+            "lastWeek": 0,
+            "changePercent": null
+          },
+          {
+            "channel": "referral",
+            "metric": "leads",
+            "thisWeek": 1,
+            "lastWeek": 1,
+            "changePercent": 0.0
+          },
+          {
+            "channel": "other",
+            "metric": "sessions",
+            "thisWeek": 12,
+            "lastWeek": 13,
+            "changePercent": -7.7
+          },
+          {
+            "channel": "other",
+            "metric": "key_events",
+            "thisWeek": 0,
+            "lastWeek": 0,
+            "changePercent": null
+          },
+          {
+            "channel": "other",
+            "metric": "leads",
+            "thisWeek": 1,
+            "lastWeek": 1,
+            "changePercent": 0.0
+          },
+          {
+            "channel": "all",
+            "metric": "spend",
+            "thisWeek": 78186,
+            "lastWeek": 88808,
+            "changePercent": -12.0
+          },
+          {
+            "channel": "all",
+            "metric": "sessions",
+            "thisWeek": 2336,
+            "lastWeek": 2758,
+            "changePercent": -15.3
+          },
+          {
+            "channel": "all",
+            "metric": "leads",
+            "thisWeek": 28,
+            "lastWeek": 37,
+            "changePercent": -24.3
+          },
+          {
+            "channel": "all",
+            "metric": "cost_per_lead",
+            "thisWeek": 2792,
+            "lastWeek": 2400,
+            "changePercent": 16.3
+          }
+        ]
+      },
+      "checks": [
+        {
+          "field": "status",
+          "equals": "written"
+        },
+        {
+          "field": "dropped",
+          "equals": 0
+        },
+        {
+          "field": "notes",
+          "notMatches": "!"
+        },
+        {
+          "field": "watch",
+          "matches": "^google ads leads: 8, down 38.5%"
+        }
+      ]
+    }
+  ]
+}

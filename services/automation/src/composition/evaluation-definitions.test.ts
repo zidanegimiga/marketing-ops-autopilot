@@ -14,8 +14,12 @@ const definitions = createEvaluationDefinitions({
 });
 
 describe("evaluation definitions", () => {
-  it("registers contact extraction and reply drafting", () => {
-    expect([...definitions.keys()]).toEqual(["contact-extraction", "reply-drafting"]);
+  it("registers contact extraction, reply drafting and the report summary", () => {
+    expect([...definitions.keys()]).toEqual([
+      "contact-extraction",
+      "reply-drafting",
+      "report-summary",
+    ]);
   });
 
   it("has a definition for every fixture file, and every case input fits it", async () => {

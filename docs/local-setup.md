@@ -105,6 +105,8 @@ pnpm send-webhook triage-feedback fixtures/feedback/leak-after-repair-review.jso
 
 A negative item, or an email that needs an answer, is posted to the support channel (`SLACK_SUPPORT_CHANNEL`, or the leads channel when it is not set) with the customer's HubSpot history when an email or phone matches, and the drafted reply with the sources it relies on. Praise is only recorded. With `TEAM_CHAT=log` the alert appears in the service log.
 
+The alert has buttons. For an email with a drafted reply, **Send** emails it to the customer through the email sender (`EMAIL_SENDER`, Brevo or the log), and **Edit** opens it in a form first. An email without a draft gets **Write reply** instead. **Mark as replied** is for reviews, answered on Google or Facebook, and for anything answered by phone. The first response is recorded with who gave it and when, the buttons are replaced by that line, and the message says how long the customer waited. A second press finds the first response and changes nothing.
+
 `pnpm evaluate feedback-triage` checks the classification on invented reviews and emails, and `pnpm evaluate support-reply` checks the drafted replies and the sources they cite.
 
 ## HubSpot and Slack

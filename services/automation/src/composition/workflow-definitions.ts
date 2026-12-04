@@ -30,6 +30,7 @@ import { createClassifyFeedback } from "../modules/support/application/classify-
 import { createDraftSupportReply } from "../modules/support/application/draft-support-reply.ts";
 import type { FeedbackRepository } from "../modules/support/application/feedback-repository.ts";
 import { createFindSupportSources } from "../modules/support/application/find-support-sources.ts";
+import { createRespondToFeedbackWorkflow } from "../modules/support/application/respond-to-feedback-workflow.ts";
 import { createTriageFeedbackWorkflow } from "../modules/support/application/triage-feedback-workflow.ts";
 import type { TeamChat } from "../modules/team-chat/application/team-chat.ts";
 import type { Clock } from "../shared/clock.ts";
@@ -133,5 +134,6 @@ export function createWorkflowDefinitions({
       clock,
       timeZone,
     }),
+    createRespondToFeedbackWorkflow({ feedback, emailSender, teamChat, clock }),
   ];
 }

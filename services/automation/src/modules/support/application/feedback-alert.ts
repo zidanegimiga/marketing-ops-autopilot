@@ -2,10 +2,12 @@ import type { CustomerHistory } from "../../crm/application/crm.ts";
 import type { TeamMessage, TeamMessageLink } from "../../team-chat/application/team-chat.ts";
 import type { Classification, FeedbackItem } from "../domain/feedback.ts";
 import type { StoredReply } from "../domain/feedback-record.ts";
+import { feedbackActions } from "./feedback-actions.ts";
 
 export const triageFeedbackWorkflow = "triage-feedback";
 
 export interface FeedbackAlertContent {
+  readonly feedbackId: string;
   readonly item: FeedbackItem;
   readonly classification: Classification;
   readonly corrections: readonly string[];
@@ -22,6 +24,7 @@ const kindNames = { policy: "policy", faq: "FAQ", past_reply: "past reply", appr
 // The message for the support channel: what came in and how it was read,
 // the customer's history, and the drafted reply with the sources behind it.
 export function feedbackAlert({
+  feedbackId,
   item,
   classification,
   corrections,
@@ -56,6 +59,7 @@ export function feedbackAlert({
       ...describeReply(item, reply),
     ],
     links,
+    actions: feedbackActions({ id: feedbackId, item, reply }),
   };
 }
 

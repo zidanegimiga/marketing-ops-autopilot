@@ -19,6 +19,7 @@ const drafted = {
 };
 
 const base = {
+  feedbackId: "run-12",
   item: sampleReview,
   classification,
   corrections: [],
@@ -50,6 +51,14 @@ describe("feedback alert", () => {
         { text: "Based on: Workmanship warranty (policy), Reply to a leak (past reply)." },
       ],
       links: [{ label: "Open the review", url: "https://reviews.example/halden/41" }],
+      actions: [
+        {
+          kind: "button",
+          actionId: "mark-feedback-replied",
+          label: "Mark as replied",
+          value: "run-12",
+        },
+      ],
     });
   });
 

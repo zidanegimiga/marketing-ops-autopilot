@@ -7,7 +7,7 @@ Status: Proposed
 
 Halden gets Google reviews, Facebook reviews and support emails. Unhappy customers wait longest: someone has to notice the review, look the customer up in HubSpot, find the warranty terms and write something careful. The plan asks for each item to be classified, for negative ones to reach Slack with the customer's history and a drafted reply that cites where its facts come from, and for the themes to feed the weekly report. The measure is the time to first response on negative items.
 
-This is built in three parts: the classification and the cited reply (this record's first part), then the triage workflow with HubSpot and Slack, then replying from Slack and the report.
+This is built in parts: the classification and the cited reply, the triage workflow with HubSpot and Slack, replying from Slack, and then the report.
 
 ## Decision
 
@@ -63,6 +63,17 @@ Steps: `classify`, then for items that need a person `find-sources`, `draft-repl
 
 The CRM port gets `findCustomer`, which matches by email, then phone, and returns the contact's link and their deals with stage, amount and close date. HubSpot reads them through the contact's deal associations. Reviews usually come with a name only; names are not matched, since two customers often share one, and the Slack message says no match was found.
 
+### Replying from Slack
+
+- The alert carries the buttons that fit the item:
+  - An email with a drafted reply: **Send**, **Edit** and **Mark as replied**.
+  - An email whose reply was withheld or not drafted: **Write reply** (the same form, empty) and **Mark as replied**.
+  - A review, or an email with no address: **Mark as replied** only. Reviews are answered on Google or Facebook, where the service cannot post for the team.
+- Each press becomes a `respond-to-feedback` run with the trigger key `respond:<feedback id>`, so the first response wins, as with content reviews.
+- **Edit** opens a form with the subject (`Re:` and the customer's subject) and the drafted text. What the person submits is sent as written; it is their own words, so the reply checks do not run on it.
+- Steps: `check-feedback`, `send-email` (emails only, through the email sender port already used for lead replies), `record-response`, then `update-alert`, which replaces the buttons with who answered, how, and how long after the item arrived, and the edited text when it was edited.
+- The response is recorded on `feedback_items` with a conditional update, so only the first one counts. The time to first response is the gap between `receivedAt` and the recorded time, rounded to the minute; the weekly report uses it next.
+
 ### The evaluation
 
 `feedback-triage` runs classification on invented reviews and emails in `fixtures/evaluations/feedback-triage.json` and checks the sentiment, the topic and the urgency. `support-reply` drafts replies for some of them with sources from an in-memory index and checks that nothing is withheld and that each reply cites the source a person would use.
@@ -72,4 +83,5 @@ The CRM port gets `findCustomer`, which matches by email, then phone, and return
 - The rating rules mean a sarcastic five-star review is read as the customer meant the stars, not the words. That is the right side to err on for a public page.
 - Reviews with a name only never show HubSpot history. A person can still search HubSpot by hand from the message.
 - Replies cannot promise money unless a policy covers it. Some good replies will be withheld for that; the reviewer writes those.
+- Marking a review as replied takes the person's word for it. The time recorded is when they pressed the button, which may be later than when they actually answered.
 - The topic list will need changing as real feedback arrives; changing it changes how past weeks compare in the report.

@@ -4,7 +4,8 @@ import { buildAutomationService } from "./composition-root.ts";
 import { loadConfiguration } from "./configuration/load-configuration.ts";
 import { createHashingEmbedder } from "./modules/models/adapters/hashing/hashing-embedder.ts";
 import { createScriptedModelProvider } from "./modules/models/testing/scripted-model-provider.ts";
-import { replyText, sampleReview } from "./modules/support/testing/sample-feedback.ts";
+import { replyText, sampleEmail, sampleReview } from "./modules/support/testing/sample-feedback.ts";
+import { signSlackRequest } from "./modules/team-chat/adapters/slack/slack-request-signature.ts";
 import {
   signedWebhookRequest,
   testSigningSecret,
@@ -22,7 +23,28 @@ function createFakeSlack() {
   return { fetch: fakeFetch, calls };
 }
 
-it("triages a negative review and posts it with a drafted reply to the support channel", async () => {
+const slackSigningSecret = "test-slack-signing-secret";
+
+function slackInteraction(payload: unknown) {
+  const body = new URLSearchParams({ payload: JSON.stringify(payload) }).toString();
+  const { timestamp, signature } = signSlackRequest(
+    Buffer.from(body),
+    slackSigningSecret,
+    new Date(),
+  );
+  return {
+    method: "POST" as const,
+    url: "/slack/interactions",
+    headers: {
+      "content-type": "application/x-www-form-urlencoded",
+      "x-slack-request-timestamp": timestamp,
+      "x-slack-signature": signature,
+    },
+    payload: body,
+  };
+}
+
+function startService(modelAnswers: string[]) {
   const slack = createFakeSlack();
   const configuration = loadConfiguration({
     NODE_ENV: "test",
@@ -34,23 +56,26 @@ it("triages a negative review and posts it with a drafted reply to the support c
     SLACK_BOT_TOKEN: "xoxb-test-token",
     SLACK_LEADS_CHANNEL: "C0LEADS",
     SLACK_SUPPORT_CHANNEL: "C0SUPPORT",
-    SLACK_SIGNING_SECRET: "test-slack-signing-secret",
+    SLACK_SIGNING_SECRET: slackSigningSecret,
   });
   const runStore = createRunStore(configuration.runStore, { logger: undefined as never });
   const service = buildAutomationService(configuration, {
     runStore,
     embedder: createHashingEmbedder(),
     fetch: slack.fetch,
-    modelProvider: createScriptedModelProvider([
-      JSON.stringify({
-        sentiment: "negative",
-        topic: "leak_after_work",
-        urgent: false,
-        summary: "Ceiling wet again two months after a repair.",
-      }),
-      JSON.stringify({ body: replyText(60), sources: [] }),
-    ]),
+    modelProvider: createScriptedModelProvider(modelAnswers),
   });
+  return { slack, runStore, service };
+}
+
+const reading = (sentiment: string, topic: string) =>
+  JSON.stringify({ sentiment, topic, urgent: false, summary: "Something to answer." });
+
+it("triages a negative review and posts it with a drafted reply to the support channel", async () => {
+  const { slack, runStore, service } = startService([
+    reading("negative", "leak_after_work"),
+    JSON.stringify({ body: replyText(60), sources: [] }),
+  ]);
 
   const accepted = await service.inject(
     signedWebhookRequest({
@@ -74,5 +99,49 @@ it("triages a negative review and posts it with a drafted reply to the support c
   expect(await runStore.feedback.find(runId)).toMatchObject({
     classification: { sentiment: "negative", topic: "leak_after_work" },
     reply: { status: "drafted", sources: [] },
+  });
+});
+
+it("emails the drafted reply when Send is pressed, and records the first response", async () => {
+  const { slack, runStore, service } = startService([
+    reading("neutral", "pricing"),
+    JSON.stringify({ body: replyText(60), sources: [] }),
+  ]);
+  const accepted = await service.inject(
+    signedWebhookRequest({
+      workflow: "triage-feedback",
+      eventId: "email-invoice-question",
+      body: JSON.stringify(sampleEmail),
+      signedAt: new Date(),
+    }),
+  );
+  const { runId } = accepted.json<{ runId: string }>();
+  await vi.waitFor(async () => expect((await runStore.feedback.find(runId))?.alert).not.toBeNull());
+  expect(JSON.stringify(slack.calls[0]?.body.blocks)).toContain(
+    '"action_id":"send-feedback-reply"',
+  );
+
+  const press = await service.inject(
+    slackInteraction({
+      type: "block_actions",
+      user: { id: "U0WANJIRU", name: "wanjiru" },
+      trigger_id: "trigger-1",
+      container: { channel_id: "C0SUPPORT", message_ts: "1765094400.000300" },
+      actions: [{ action_id: "send-feedback-reply", value: runId }],
+    }),
+  );
+  await vi.waitFor(() => expect(slack.calls).toHaveLength(2));
+  await service.close();
+
+  expect(press.statusCode).toBe(200);
+  expect(slack.calls[1]).toMatchObject({
+    method: "chat.update",
+    body: { channel: "C0SUPPORT", ts: "1765094400.000300" },
+  });
+  expect(JSON.stringify(slack.calls[1]?.body.blocks)).toContain("Emailed by wanjiru");
+  expect((await runStore.feedback.find(runId))?.response).toMatchObject({
+    kind: "emailed",
+    respondedBy: "wanjiru",
+    subject: "Re: Invoice question",
   });
 });

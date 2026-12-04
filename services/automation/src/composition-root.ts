@@ -37,6 +37,10 @@ import { createResendRun } from "./modules/runs/application/resend-run.ts";
 import type { WorkflowDefinition } from "./modules/runs/application/workflow-definition.ts";
 import { createWorkflowRegistry } from "./modules/runs/application/workflow-registry.ts";
 import { defaultRetryPolicy } from "./modules/runs/domain/retry-policy.ts";
+import {
+  createHandleFeedbackInteraction,
+  feedbackInteractionIds,
+} from "./modules/support/application/handle-feedback-interaction.ts";
 import { registerSlackInteractionRoutes } from "./modules/team-chat/adapters/slack/slack-interaction-routes.ts";
 import { createInteractionChain } from "./modules/team-chat/application/interaction-chain.ts";
 import { registerWebhookRoutes } from "./modules/webhooks/api/webhook-routes.ts";
@@ -193,6 +197,14 @@ export function buildAutomationService(
           handle: createHandleContentInteraction({
             acceptRun,
             drafts: runStore.contentDrafts,
+            teamChat,
+          }),
+        },
+        {
+          ids: feedbackInteractionIds,
+          handle: createHandleFeedbackInteraction({
+            acceptRun,
+            feedback: runStore.feedback,
             teamChat,
           }),
         },

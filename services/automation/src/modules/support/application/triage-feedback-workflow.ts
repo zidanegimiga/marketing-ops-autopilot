@@ -91,6 +91,7 @@ export function createTriageFeedbackWorkflow(
       );
 
       const message = feedbackAlert({
+        feedbackId: steps.runId,
         item,
         classification,
         corrections,

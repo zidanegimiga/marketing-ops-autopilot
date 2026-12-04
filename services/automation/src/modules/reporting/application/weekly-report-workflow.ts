@@ -14,6 +14,7 @@ import {
 import type { MarketingSource } from "./marketing-source.ts";
 import { buildReportMessage } from "./report-message.ts";
 import type { ReportRepository } from "./report-repository.ts";
+import type { ReportSheet, ReportSheetUpdate } from "./report-sheet.ts";
 import type { WriteSummary } from "./write-summary.ts";
 
 export const weeklyReportWorkflow = "weekly-report";
@@ -36,6 +37,7 @@ export interface WeeklyReportDependencies {
   readonly reports: ReportRepository;
   readonly writeSummary: WriteSummary;
   readonly teamChat: TeamChat;
+  readonly sheet: ReportSheet;
   readonly clock: Clock;
   readonly timeZone: string;
 }
@@ -48,7 +50,7 @@ interface SourceReading {
 export function createWeeklyReportWorkflow(
   dependencies: WeeklyReportDependencies,
 ): WorkflowDefinition<WeeklyReportInput> {
-  const { sources, reports, writeSummary, teamChat, clock, timeZone } = dependencies;
+  const { sources, reports, writeSummary, teamChat, sheet, clock, timeZone } = dependencies;
   return {
     name: weeklyReportWorkflow,
     // Pulling five exports into a table and writing it up took a morning.
@@ -95,6 +97,12 @@ export function createWeeklyReportWorkflow(
         "post-report",
         (): Promise<PostedMessage> =>
           teamChat.post("marketing", buildReportMessage(table, outcome)),
+      );
+      // After the post, so the sheet being down never holds up the message.
+      // Every stored week is written, so the sheet matches the stored reports.
+      await steps.run(
+        "update-sheet",
+        async (): Promise<ReportSheetUpdate> => sheet.replaceRows(await reports.listTables()),
       );
     },
   };

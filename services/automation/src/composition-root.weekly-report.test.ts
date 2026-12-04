@@ -55,4 +55,10 @@ it("builds the weekly report from the sample exports when the schedule calls", a
   expect(accepted.statusCode).toBe(202);
   expect(run).toMatchObject({ workflow: "weekly-report", minutesSaved: 180 });
   expect(steps.map((step: { name: string }) => step.name)).toContain("post-report");
+  // No sheet is configured, so the last step records that it skipped.
+  expect(steps.at(-1)).toMatchObject({
+    name: "update-sheet",
+    status: "succeeded",
+    output: { status: "skipped", reason: "REPORT_SHEET is none" },
+  });
 });

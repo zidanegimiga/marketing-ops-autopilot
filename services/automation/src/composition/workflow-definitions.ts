@@ -13,6 +13,7 @@ import { createSendLeadReplyWorkflow } from "../modules/replies/application/send
 import { createReplyTracking } from "../modules/replies/application/track-replies.ts";
 import type { MarketingSource } from "../modules/reporting/application/marketing-source.ts";
 import type { ReportRepository } from "../modules/reporting/application/report-repository.ts";
+import type { ReportSheet } from "../modules/reporting/application/report-sheet.ts";
 import { createWeeklyReportWorkflow } from "../modules/reporting/application/weekly-report-workflow.ts";
 import { createWriteSummary } from "../modules/reporting/application/write-summary.ts";
 import type { WorkflowDefinition } from "../modules/runs/application/workflow-definition.ts";
@@ -30,6 +31,7 @@ export interface WorkflowDependencies {
   readonly escalationMinutes: number;
   readonly marketingSources: readonly MarketingSource[];
   readonly reports: ReportRepository;
+  readonly reportSheet: ReportSheet;
   readonly timeZone: string;
   readonly clock: Clock;
 }
@@ -46,6 +48,7 @@ export function createWorkflowDefinitions({
   escalationMinutes,
   marketingSources,
   reports,
+  reportSheet,
   timeZone,
   clock,
 }: WorkflowDependencies): WorkflowDefinition[] {
@@ -77,6 +80,7 @@ export function createWorkflowDefinitions({
       reports,
       writeSummary: createWriteSummary(generateStructured),
       teamChat,
+      sheet: reportSheet,
       clock,
       timeZone,
     }),

@@ -4,6 +4,7 @@ import { createEmailSender } from "./composition/email-sender-registry.ts";
 import { selectLeadStrategies } from "./composition/lead-strategy-registry.ts";
 import { createMarketingSources } from "./composition/marketing-source-registry.ts";
 import { createModelProvider } from "./composition/model-provider-registry.ts";
+import { createReportSheet } from "./composition/report-sheet-registry.ts";
 import { createRunStore, type RunStore } from "./composition/run-store-registry.ts";
 import { createTeamChat } from "./composition/team-chat-registry.ts";
 import { createWorkflowDefinitions } from "./composition/workflow-definitions.ts";
@@ -68,6 +69,7 @@ export function buildAutomationService(
         escalationMinutes: configuration.replies.escalationMinutes,
         marketingSources: createMarketingSources(configuration.reporting.marketingData),
         reports: runStore.reports,
+        reportSheet: createReportSheet(configuration.reporting.sheet, { fetch, clock }),
         timeZone: configuration.reporting.timeZone,
         clock,
       }),

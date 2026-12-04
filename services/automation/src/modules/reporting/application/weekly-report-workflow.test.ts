@@ -3,13 +3,14 @@ import { describe, expect, it } from "vitest";
 import { createFixedClock } from "../../../shared/clock.ts";
 import { createGenerateStructured } from "../../models/application/generate-structured.ts";
 import { createScriptedModelProvider } from "../../models/testing/scripted-model-provider.ts";
-import { permanentFailure } from "../../runs/domain/step-failure.ts";
+import { permanentFailure, transientFailure } from "../../runs/domain/step-failure.ts";
 import { createRecordingStepRunner } from "../../runs/testing/recording-step-runner.ts";
 import { createRecordingTeamChat } from "../../team-chat/testing/recording-team-chat.ts";
 import { createExportFolderSource } from "../adapters/exports/export-folder-source.ts";
 import { exportFormats } from "../adapters/exports/export-formats.ts";
 import { createInMemoryReportRepository } from "../adapters/in-memory/in-memory-report-repository.ts";
 import type { MarketingSource } from "./marketing-source.ts";
+import type { ReportSheet } from "./report-sheet.ts";
 import { createWeeklyReportWorkflow } from "./weekly-report-workflow.ts";
 import { createWriteSummary } from "./write-summary.ts";
 
@@ -28,9 +29,22 @@ const answer = {
   watchNote: "Meta leads cost more to win.",
 };
 
-function buildWorkflow(sources?: MarketingSource[], ...answers: object[]) {
+interface Options {
+  readonly sources?: MarketingSource[];
+  readonly answers?: object[];
+  readonly sheet?: ReportSheet;
+}
+
+function buildWorkflow({ sources, answers = [], sheet }: Options = {}) {
   const reports = createInMemoryReportRepository();
   const { chat, posts } = createRecordingTeamChat();
+  const sheetWrites: string[][] = [];
+  const recordingSheet: ReportSheet = {
+    async replaceRows(tables) {
+      sheetWrites.push(tables.map((table) => table.week.start));
+      return { status: "written", rows: tables.reduce((sum, table) => sum + table.rows.length, 0) };
+    },
+  };
   const provider = createScriptedModelProvider(
     (answers.length === 0 ? [answer] : answers).map((answer) => JSON.stringify(answer)),
   );
@@ -40,10 +54,11 @@ function buildWorkflow(sources?: MarketingSource[], ...answers: object[]) {
     reports,
     writeSummary: createWriteSummary(createGenerateStructured(provider)),
     teamChat: chat,
+    sheet: sheet ?? recordingSheet,
     clock: createFixedClock(mondayMorning),
     timeZone: "Africa/Nairobi",
   });
-  return { workflow, reports, posts };
+  return { workflow, reports, posts, sheetWrites };
 }
 
 describe("weekly report workflow", () => {
@@ -64,6 +79,7 @@ describe("weekly report workflow", () => {
       "write-summary",
       "save-summary",
       "post-report",
+      "update-sheet",
     ]);
     expect(outputs.get("pick-week")).toEqual({ start: "2026-11-30", end: "2026-12-06" });
     const stored = await reports.find("2026-11-30");
@@ -125,7 +141,7 @@ describe("weekly report workflow", () => {
       headlineNote: "Quiet week.",
       highlights: [{ row: "email cost_per_lead", note: "Not in the table." }],
     };
-    const { workflow, reports, posts } = buildWorkflow(undefined, unusable, unusable);
+    const { workflow, reports, posts } = buildWorkflow({ answers: [unusable, unusable] });
     const { steps } = createRecordingStepRunner();
 
     await workflow.execute(workflow.parseInput({}), steps);
@@ -141,7 +157,7 @@ describe("weekly report workflow", () => {
         throw permanentFailure("No Google Ads export for the week of 2026-11-30");
       },
     };
-    const { workflow, reports, posts } = buildWorkflow([broken]);
+    const { workflow, reports, posts } = buildWorkflow({ sources: [broken] });
     const { steps, outputs } = createRecordingStepRunner();
 
     await expect(workflow.execute(workflow.parseInput({}), steps)).rejects.toThrow(
@@ -150,6 +166,37 @@ describe("weekly report workflow", () => {
     expect([...outputs.keys()]).toEqual(["pick-week"]);
     await expect(reports.find("2026-11-30")).resolves.toBeUndefined();
     expect(posts).toEqual([]);
+  });
+
+  it("copies every stored week to the sheet after posting, oldest first", async () => {
+    const { workflow, sheetWrites } = buildWorkflow();
+
+    await workflow.execute(
+      workflow.parseInput({ week: "2026-11-30" }),
+      createRecordingStepRunner().steps,
+    );
+    await workflow.execute(
+      workflow.parseInput({ week: "2026-11-23" }),
+      createRecordingStepRunner().steps,
+    );
+
+    expect(sheetWrites).toEqual([["2026-11-30"], ["2026-11-23", "2026-11-30"]]);
+  });
+
+  it("has posted the report when the sheet cannot be updated, so only the sheet is resent", async () => {
+    const down: ReportSheet = {
+      replaceRows: async () => {
+        throw transientFailure("Google Sheets is not reachable");
+      },
+    };
+    const { workflow, posts } = buildWorkflow({ sheet: down });
+    const { steps, outputs } = createRecordingStepRunner();
+
+    await expect(workflow.execute(workflow.parseInput({}), steps)).rejects.toThrow(
+      "Google Sheets is not reachable",
+    );
+    expect(posts).toHaveLength(1);
+    expect(outputs.has("post-report")).toBe(true);
   });
 
   it.each(["2026-12-01", "last week"])("refuses %s as the week to report", (week) => {

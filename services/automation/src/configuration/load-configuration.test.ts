@@ -7,7 +7,8 @@ import {
 
 const databaseUrl = "postgres://autopilot:local-only@127.0.0.1:5432/autopilot";
 const signingSecret = "test-signing-secret-0123456789abcdef";
-const required = { WEBHOOK_SIGNING_SECRET: signingSecret };
+const consoleToken = "test-console-token-0123456789abcdef";
+const required = { WEBHOOK_SIGNING_SECRET: signingSecret, CONSOLE_API_TOKEN: consoleToken };
 
 function captureConfigurationError(action: () => unknown): ConfigurationError {
   try {
@@ -29,6 +30,7 @@ describe("loadConfiguration", () => {
       logLevel: "info",
       runStore: { adapter: "postgres", database: { url: databaseUrl, poolSize: 10 } },
       webhooks: { signingSecret },
+      console: { token: consoleToken, timeZone: "Africa/Nairobi" },
       model: {
         adapter: "ollama",
         baseUrl: "http://127.0.0.1:11434",
@@ -60,6 +62,7 @@ describe("loadConfiguration", () => {
       logLevel: "warn",
       runStore: { adapter: "postgres", database: { url: databaseUrl, poolSize: 4 } },
       webhooks: { signingSecret },
+      console: { token: consoleToken, timeZone: "Africa/Nairobi" },
       model: {
         adapter: "ollama",
         baseUrl: "http://127.0.0.1:11434",
@@ -103,6 +106,7 @@ describe("loadConfiguration", () => {
       expect.stringMatching(/^HTTP_PORT: /),
       expect.stringMatching(/^LOG_LEVEL: /),
       "WEBHOOK_SIGNING_SECRET: is required",
+      "CONSOLE_API_TOKEN: is required",
     ]);
   });
 
@@ -164,9 +168,40 @@ describe("loadConfiguration", () => {
     });
   });
 
+  describe("console", () => {
+    it("requires a token long enough to resist guessing, and never repeats it", () => {
+      const shortToken = "short-console-token";
+
+      const error = captureConfigurationError(() =>
+        loadConfiguration({
+          RUN_STORE: "memory",
+          WEBHOOK_SIGNING_SECRET: signingSecret,
+          CONSOLE_API_TOKEN: shortToken,
+        }),
+      );
+
+      expect(error.issues).toEqual(["CONSOLE_API_TOKEN: must be at least 32 characters"]);
+      expect(error.message).not.toContain(shortToken);
+    });
+
+    it("reads the time zone and refuses one that does not exist", () => {
+      expect(
+        loadConfiguration({ ...required, RUN_STORE: "memory", TIME_ZONE: "Europe/London" }).console,
+      ).toEqual({ token: consoleToken, timeZone: "Europe/London" });
+
+      const error = captureConfigurationError(() =>
+        loadConfiguration({ ...required, RUN_STORE: "memory", TIME_ZONE: "Nairobi" }),
+      );
+
+      expect(error.issues).toEqual(["TIME_ZONE: must be a time zone name, such as Africa/Nairobi"]);
+    });
+  });
+
   describe("webhook signing secret", () => {
     it("is required", () => {
-      const error = captureConfigurationError(() => loadConfiguration({ RUN_STORE: "memory" }));
+      const error = captureConfigurationError(() =>
+        loadConfiguration({ RUN_STORE: "memory", CONSOLE_API_TOKEN: consoleToken }),
+      );
 
       expect(error.issues).toEqual(["WEBHOOK_SIGNING_SECRET: is required"]);
     });
@@ -175,7 +210,11 @@ describe("loadConfiguration", () => {
       const shortSecret = "too-short-secret";
 
       const error = captureConfigurationError(() =>
-        loadConfiguration({ RUN_STORE: "memory", WEBHOOK_SIGNING_SECRET: shortSecret }),
+        loadConfiguration({
+          RUN_STORE: "memory",
+          CONSOLE_API_TOKEN: consoleToken,
+          WEBHOOK_SIGNING_SECRET: shortSecret,
+        }),
       );
 
       expect(error.issues).toEqual(["WEBHOOK_SIGNING_SECRET: must be at least 32 characters"]);

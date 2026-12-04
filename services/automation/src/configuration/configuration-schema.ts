@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isValidTimeZone } from "../modules/console/domain/week.ts";
 
 const logLevels = ["fatal", "error", "warn", "info", "debug", "trace", "silent"] as const;
 
@@ -44,6 +45,13 @@ const environmentVariablesSchema = z.object({
   WEBHOOK_SIGNING_SECRET: z
     .string({ error: "is required" })
     .min(32, { error: "must be at least 32 characters" }),
+  CONSOLE_API_TOKEN: z
+    .string({ error: "is required" })
+    .min(32, { error: "must be at least 32 characters" }),
+  TIME_ZONE: z
+    .string()
+    .refine(isValidTimeZone, { error: "must be a time zone name, such as Africa/Nairobi" })
+    .default("Africa/Nairobi"),
   ...modelVariablesSchema.shape,
   LEAD_SCORING: z.enum(["weighted", "urgent-first"]).default("weighted"),
   LEAD_ROUTING: z.enum(["territory", "single-rep"]).default("territory"),
@@ -183,6 +191,10 @@ export const configurationSchema = environmentVariablesSchema.transform((variabl
     runStore,
     webhooks: {
       signingSecret: variables.WEBHOOK_SIGNING_SECRET,
+    },
+    console: {
+      token: variables.CONSOLE_API_TOKEN,
+      timeZone: variables.TIME_ZONE,
     },
     model,
     leads: { scoring: variables.LEAD_SCORING, routing: variables.LEAD_ROUTING },

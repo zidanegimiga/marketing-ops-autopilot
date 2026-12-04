@@ -15,6 +15,7 @@ function buildWithSampleWorkflow() {
       LOG_LEVEL: "silent",
       RUN_STORE: "memory",
       WEBHOOK_SIGNING_SECRET: testSigningSecret,
+      CONSOLE_API_TOKEN: "test-console-token-0123456789abcdef",
     }),
     { workflows: [createSampleWorkflow(crm)] },
   );

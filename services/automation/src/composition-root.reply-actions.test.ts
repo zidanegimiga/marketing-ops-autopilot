@@ -39,6 +39,7 @@ function buildWithSlack(environment: Record<string, string> = {}) {
       LOG_LEVEL: "silent",
       RUN_STORE: "memory",
       WEBHOOK_SIGNING_SECRET: testSigningSecret,
+      CONSOLE_API_TOKEN: "test-console-token-0123456789abcdef",
       TEAM_CHAT: "slack",
       SLACK_BOT_TOKEN: "xoxb-test-token",
       SLACK_LEADS_CHANNEL: "C0LEADS",

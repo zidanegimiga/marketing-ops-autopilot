@@ -8,6 +8,7 @@ function buildWith(environmentVariables: Record<string, string>) {
       NODE_ENV: "test",
       LOG_LEVEL: "silent",
       WEBHOOK_SIGNING_SECRET: "test-signing-secret-0123456789abcdef",
+      CONSOLE_API_TOKEN: "test-console-token-0123456789abcdef",
       ...environmentVariables,
     }),
   );

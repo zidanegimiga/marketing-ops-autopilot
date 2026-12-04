@@ -1,6 +1,9 @@
 import type { FastifyBaseLogger } from "fastify";
 import type { RunStoreConfiguration } from "../configuration/configuration-schema.ts";
 import { createDatabasePool } from "../database/create-database-pool.ts";
+import { createInMemoryContentDraftRepository } from "../modules/content/adapters/in-memory/in-memory-content-draft-repository.ts";
+import { createPostgresContentDraftRepository } from "../modules/content/adapters/postgres/postgres-content-draft-repository.ts";
+import type { ContentDraftRepository } from "../modules/content/application/content-draft-repository.ts";
 import { createPostgresHealthProbe } from "../modules/health/adapters/postgres-health-probe.ts";
 import type { HealthProbe } from "../modules/health/application/health-probe.ts";
 import { createInMemoryKnowledgeRepository } from "../modules/knowledge/adapters/in-memory/in-memory-knowledge-repository.ts";
@@ -22,6 +25,7 @@ export interface RunStore {
   readonly leadReplies: LeadReplyRepository;
   readonly reports: ReportRepository;
   readonly knowledge: KnowledgeRepository;
+  readonly contentDrafts: ContentDraftRepository;
   readonly probes: readonly HealthProbe[];
   close(): Promise<void>;
 }
@@ -45,6 +49,7 @@ const runStoreFactories: RunStoreFactories = {
     leadReplies: createInMemoryLeadReplyRepository(),
     reports: createInMemoryReportRepository(),
     knowledge: createInMemoryKnowledgeRepository(),
+    contentDrafts: createInMemoryContentDraftRepository(),
     probes: [],
     close: async () => {},
   }),
@@ -58,6 +63,7 @@ const runStoreFactories: RunStoreFactories = {
       leadReplies: createPostgresLeadReplyRepository(pool),
       reports: createPostgresReportRepository(pool),
       knowledge: createPostgresKnowledgeRepository(pool),
+      contentDrafts: createPostgresContentDraftRepository(pool),
       probes: [createPostgresHealthProbe(pool)],
       close: () => pool.end(),
     };

@@ -20,5 +20,10 @@ export function createInMemoryReportRepository(): ReportRepository {
     async find(weekStart) {
       return reportsByWeek.get(weekStart);
     },
+    async listTables() {
+      return [...reportsByWeek.values()]
+        .map((report) => report.table)
+        .sort((first, second) => first.week.start.localeCompare(second.week.start));
+    },
   };
 }

@@ -24,4 +24,6 @@ export interface ReportRepository {
   saveTable(table: ReportTable, runId: string, savedAt: Date): Promise<void>;
   saveSummary(weekStart: CalendarDate, summary: SummaryOutcome): Promise<void>;
   find(weekStart: CalendarDate): Promise<StoredReport | undefined>;
+  // Every stored table, oldest week first, rows in their table order.
+  listTables(): Promise<ReportTable[]>;
 }

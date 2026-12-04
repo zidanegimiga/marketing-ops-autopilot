@@ -81,6 +81,22 @@ export function describeReportRepositoryContract(
       });
     });
 
+    it("lists every table, oldest week first, with rows in their order", async () => {
+      const earlier: ReportTable = {
+        week: { start: "2026-11-23", end: "2026-11-29" },
+        comparedWith: { start: "2026-11-16", end: "2026-11-22" },
+        rows: [...sampleTable.rows].reverse(),
+      };
+      await repository.saveTable(sampleTable, "run-2", savedAt);
+      await repository.saveTable(earlier, "run-1", savedAt);
+
+      await expect(repository.listTables()).resolves.toEqual([earlier, sampleTable]);
+    });
+
+    it("lists nothing before the first report", async () => {
+      await expect(repository.listTables()).resolves.toEqual([]);
+    });
+
     it("refuses a summary for a week with no report", async () => {
       await expect(repository.saveSummary("2026-11-30", sampleSummary)).rejects.toBeInstanceOf(
         ReportNotFoundError,

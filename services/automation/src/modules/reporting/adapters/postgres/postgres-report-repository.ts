@@ -1,7 +1,12 @@
 import type { Pool } from "pg";
 import { ReportNotFoundError, type ReportRepository } from "../../application/report-repository.ts";
 import type { SummaryOutcome } from "../../domain/report-summary.ts";
-import type { ReportChannel, ReportMetric, ReportRow } from "../../domain/report-table.ts";
+import type {
+  ReportChannel,
+  ReportMetric,
+  ReportRow,
+  ReportTable,
+} from "../../domain/report-table.ts";
 
 interface ReportRecord {
   week_start: string;
@@ -97,16 +102,38 @@ export function createPostgresReportRepository(pool: Pool): ReportRepository {
         [weekStart],
       );
       return {
-        table: {
-          week: { start: report.week_start, end: report.week_end },
-          comparedWith: { start: report.compared_with_start, end: report.compared_with_end },
-          rows: rows.rows.map(toReportRow),
-        },
+        table: toReportTable(report, rows.rows),
         summary: report.summary,
         runId: report.run_id,
         savedAt: report.saved_at,
       };
     },
+
+    async listTables() {
+      const reports = await pool.query<ReportRecord>(
+        `select week_start::text, week_end::text, compared_with_start::text,
+           compared_with_end::text, run_id, summary, saved_at
+         from weekly_reports order by week_start`,
+      );
+      const rows = await pool.query<RowRecord & { week_start: string }>(
+        `select week_start::text, channel, metric, this_week, last_week, change_percent
+         from weekly_report_rows order by week_start, position`,
+      );
+      return reports.rows.map((report) =>
+        toReportTable(
+          report,
+          rows.rows.filter((row) => row.week_start === report.week_start),
+        ),
+      );
+    },
+  };
+}
+
+function toReportTable(report: ReportRecord, rows: readonly RowRecord[]): ReportTable {
+  return {
+    week: { start: report.week_start, end: report.week_end },
+    comparedWith: { start: report.compared_with_start, end: report.compared_with_end },
+    rows: rows.map(toReportRow),
   };
 }
 

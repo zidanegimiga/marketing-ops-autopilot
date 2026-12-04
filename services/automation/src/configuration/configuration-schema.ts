@@ -77,6 +77,12 @@ const environmentVariablesSchema = z.object({
   INTEGRATION_TIMEOUT_SECONDS: z.coerce.number().int().min(1).max(120).default(15),
   MARKETING_DATA: z.enum(["exports"]).default("exports"),
   MARKETING_EXPORTS_DIRECTORY: z.string().min(1).default("fixtures/marketing-exports"),
+  REPORT_SHEET: z.enum(["none", "google_sheets"]).default("none"),
+  GOOGLE_SERVICE_ACCOUNT_KEY_FILE: z.string().min(1).optional(),
+  GOOGLE_SHEETS_SPREADSHEET_ID: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]+$/, "is the id from the spreadsheet's address, not the whole address")
+    .optional(),
 });
 
 type EnvironmentVariables = z.output<typeof environmentVariablesSchema>;
@@ -150,9 +156,21 @@ export type MarketingDataConfiguration = {
   readonly directory: string;
 };
 
+// Where the report rows are copied for the dashboard.
+export type ReportSheetConfiguration =
+  | { readonly adapter: "none" }
+  | {
+      readonly adapter: "google_sheets";
+      // A service account key file from Google Cloud, kept outside the repository.
+      readonly keyFile: string;
+      readonly spreadsheetId: string;
+      readonly timeoutMilliseconds: number;
+    };
+
 export interface ReportingConfiguration {
   readonly timeZone: string;
   readonly marketingData: MarketingDataConfiguration;
+  readonly sheet: ReportSheetConfiguration;
 }
 
 export type RunStoreConfiguration =
@@ -182,6 +200,15 @@ export const configurationSchema = environmentVariablesSchema.transform((variabl
       context.issues.push(missing(variable, "is required when TEAM_CHAT is slack"));
     }
   }
+  const reportSheet = toReportSheetConfiguration(variables);
+  for (const variable of [
+    "GOOGLE_SERVICE_ACCOUNT_KEY_FILE",
+    "GOOGLE_SHEETS_SPREADSHEET_ID",
+  ] as const) {
+    if (variables.REPORT_SHEET === "google_sheets" && variables[variable] === undefined) {
+      context.issues.push(missing(variable, "is required when REPORT_SHEET is google_sheets"));
+    }
+  }
   const email = toEmailConfiguration(variables);
   for (const variable of ["BREVO_API_KEY", "EMAIL_FROM_ADDRESS"] as const) {
     if (variables.EMAIL_SENDER === "brevo" && variables[variable] === undefined) {
@@ -193,7 +220,8 @@ export const configurationSchema = environmentVariablesSchema.transform((variabl
     model === undefined ||
     crm === undefined ||
     teamChat === undefined ||
-    email === undefined
+    email === undefined ||
+    reportSheet === undefined
   ) {
     return z.NEVER;
   }
@@ -227,6 +255,7 @@ export const configurationSchema = environmentVariablesSchema.transform((variabl
         adapter: variables.MARKETING_DATA,
         directory: variables.MARKETING_EXPORTS_DIRECTORY,
       },
+      sheet: reportSheet,
     } satisfies ReportingConfiguration,
   };
 });
@@ -259,6 +288,26 @@ function toCrmConfiguration(variables: EnvironmentVariables): CrmConfiguration |
     portalId: variables.HUBSPOT_PORTAL_ID ?? null,
     pipeline: variables.HUBSPOT_PIPELINE,
     dealStage: variables.HUBSPOT_DEAL_STAGE,
+    timeoutMilliseconds: variables.INTEGRATION_TIMEOUT_SECONDS * 1000,
+  };
+}
+
+function toReportSheetConfiguration(
+  variables: EnvironmentVariables,
+): ReportSheetConfiguration | undefined {
+  if (variables.REPORT_SHEET === "none") {
+    return { adapter: "none" };
+  }
+  if (
+    variables.GOOGLE_SERVICE_ACCOUNT_KEY_FILE === undefined ||
+    variables.GOOGLE_SHEETS_SPREADSHEET_ID === undefined
+  ) {
+    return undefined;
+  }
+  return {
+    adapter: "google_sheets",
+    keyFile: variables.GOOGLE_SERVICE_ACCOUNT_KEY_FILE,
+    spreadsheetId: variables.GOOGLE_SHEETS_SPREADSHEET_ID,
     timeoutMilliseconds: variables.INTEGRATION_TIMEOUT_SECONDS * 1000,
   };
 }

@@ -45,6 +45,7 @@ describe("loadConfiguration", () => {
       reporting: {
         timeZone: "Africa/Nairobi",
         marketingData: { adapter: "exports", directory: "fixtures/marketing-exports" },
+        sheet: { adapter: "none" },
       },
     });
   });
@@ -81,6 +82,7 @@ describe("loadConfiguration", () => {
       reporting: {
         timeZone: "Africa/Nairobi",
         marketingData: { adapter: "exports", directory: "fixtures/marketing-exports" },
+        sheet: { adapter: "none" },
       },
     });
   });
@@ -391,7 +393,43 @@ describe("integrations", () => {
     expect(reporting).toEqual({
       timeZone: "Europe/London",
       marketingData: { adapter: "exports", directory: "/srv/exports" },
+      sheet: { adapter: "none" },
     });
+  });
+
+  it("copies the report rows to a Google Sheet when one is set", () => {
+    const { reporting } = loadConfiguration({
+      ...required,
+      RUN_STORE: "memory",
+      REPORT_SHEET: "google_sheets",
+      GOOGLE_SERVICE_ACCOUNT_KEY_FILE: "/home/owner/keys/halden-report.json",
+      GOOGLE_SHEETS_SPREADSHEET_ID: "1aBcD_eFgH-ijkLMNOP",
+    });
+
+    expect(reporting.sheet).toEqual({
+      adapter: "google_sheets",
+      keyFile: "/home/owner/keys/halden-report.json",
+      spreadsheetId: "1aBcD_eFgH-ijkLMNOP",
+      timeoutMilliseconds: 15_000,
+    });
+  });
+
+  it("asks for the key file and the spreadsheet id when the Google Sheet is chosen", () => {
+    expect(() =>
+      loadConfiguration({ ...required, RUN_STORE: "memory", REPORT_SHEET: "google_sheets" }),
+    ).toThrow(/GOOGLE_SERVICE_ACCOUNT_KEY_FILE[\s\S]*GOOGLE_SHEETS_SPREADSHEET_ID/);
+  });
+
+  it("refuses a whole spreadsheet address where the id belongs", () => {
+    expect(() =>
+      loadConfiguration({
+        ...required,
+        RUN_STORE: "memory",
+        REPORT_SHEET: "google_sheets",
+        GOOGLE_SERVICE_ACCOUNT_KEY_FILE: "/keys/report.json",
+        GOOGLE_SHEETS_SPREADSHEET_ID: "https://docs.google.com/spreadsheets/d/1aBcD/edit",
+      }),
+    ).toThrow("GOOGLE_SHEETS_SPREADSHEET_ID");
   });
 
   it("posts the weekly report to its own Slack channel when one is set", () => {

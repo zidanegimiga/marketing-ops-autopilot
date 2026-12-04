@@ -18,6 +18,7 @@ Fill in the empty values in `.env`:
 - `POSTGRES_PASSWORD`: any local password.
 - `DATABASE_URL`: `postgres://autopilot:<password>@127.0.0.1:5432/autopilot`.
 - `WEBHOOK_SIGNING_SECRET`: the output of `openssl rand -hex 32`.
+- `CONSOLE_API_TOKEN`: another `openssl rand -hex 32`.
 
 Then start Postgres, create the tables and run the service:
 
@@ -74,6 +75,21 @@ Each press shows up in the console as a `send-lead-reply` run. A lead nobody ans
 ### Email
 
 With `EMAIL_SENDER=log`, Send writes the email to the service log. To send for real, set `EMAIL_SENDER=brevo` with a Brevo API key and a sender address verified in Brevo. The free plan allows 300 emails a day.
+
+## Console API
+
+The operations console reads runs from the service under `/api/console`, with the token as a bearer token:
+
+```bash
+curl -H "Authorization: Bearer $CONSOLE_API_TOKEN" http://127.0.0.1:3000/api/console/summary
+```
+
+| Route | What it answers |
+| --- | --- |
+| `GET /api/console/runs` | Runs newest first. `status`, `workflow`, `limit` (up to 200) and `before` (the `next` value from the previous page) narrow it down. |
+| `GET /api/console/runs/:id` | One run with its input and every step, including the last error of a failed step. |
+| `POST /api/console/runs/:id/resend` | Runs a dead-lettered run again from the step that failed. 409 for any other run. |
+| `GET /api/console/summary` | This week's minutes saved, runs by workflow and status, and how many runs wait in the dead-letter list. |
 
 ## Checks
 

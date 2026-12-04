@@ -8,6 +8,7 @@
     "migrate": "node --env-file-if-exists=../../.env src/migrate.ts",
     "send-webhook": "node --env-file-if-exists=../../.env src/tools/send-signed-webhook.ts",
     "send-form": "node --env-file-if-exists=../../.env src/tools/send-website-form.ts",
+    "n8n:workflows": "node src/tools/n8n-workflows.ts",
     "evaluate": "node --env-file-if-exists=../../.env src/tools/run-evaluations.ts",
     "hubspot:setup": "node --env-file-if-exists=../../.env src/tools/hubspot-setup.ts",
     "typecheck": "tsc --noEmit",

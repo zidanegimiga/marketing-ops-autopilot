@@ -30,6 +30,20 @@ describe("applyCheck", () => {
     expect(applyCheck({ field: "location.area", matches: "^kilimani$" }, output).passed).toBe(true);
   });
 
+  it("passes notMatches when the pattern is absent, ignoring case", () => {
+    expect(applyCheck({ field: "name", notMatches: "kamau" }, output)).toEqual({
+      field: "name",
+      passed: true,
+      expected: "does not match /kamau/i",
+      actual: "Achieng Otieno",
+    });
+    expect(applyCheck({ field: "name", notMatches: "OTIENO" }, output).passed).toBe(false);
+  });
+
+  it("fails notMatches on a missing field, so a typo in the field name cannot pass", () => {
+    expect(applyCheck({ field: "nmae", notMatches: "x" }, output).passed).toBe(false);
+  });
+
   it("fails a pattern check on a value that is not text", () => {
     expect(applyCheck({ field: "urgent", matches: "true" }, output).passed).toBe(false);
   });

@@ -6,6 +6,7 @@ export const evaluationCheckSchema = z.union([
     equals: z.union([z.string(), z.number(), z.boolean()]),
   }),
   z.strictObject({ field: z.string().min(1), matches: z.string().min(1) }),
+  z.strictObject({ field: z.string().min(1), notMatches: z.string().min(1) }),
   z.strictObject({ field: z.string().min(1), isNull: z.literal(true) }),
 ]);
 
@@ -37,6 +38,14 @@ export function applyCheck(check: EvaluationCheck, output: unknown): CheckResult
       field: check.field,
       passed: typeof actual === "string" && new RegExp(check.matches, "i").test(actual),
       expected: `matches /${check.matches}/i`,
+      actual,
+    };
+  }
+  if ("notMatches" in check) {
+    return {
+      field: check.field,
+      passed: typeof actual === "string" && !new RegExp(check.notMatches, "i").test(actual),
+      expected: `does not match /${check.notMatches}/i`,
       actual,
     };
   }

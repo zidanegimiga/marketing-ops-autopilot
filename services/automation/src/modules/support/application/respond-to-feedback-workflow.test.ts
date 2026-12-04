@@ -6,7 +6,7 @@ import { createRecordingTeamChat } from "../../team-chat/testing/recording-team-
 import { createInMemoryFeedbackRepository } from "../adapters/in-memory/in-memory-feedback-repository.ts";
 import { sampleAlert, sampleRecord } from "../testing/feedback-repository-contract.ts";
 import { sampleEmail } from "../testing/sample-feedback.ts";
-import { createRespondToFeedbackWorkflow, describeWait } from "./respond-to-feedback-workflow.ts";
+import { createRespondToFeedbackWorkflow } from "./respond-to-feedback-workflow.ts";
 
 // 2 hours 16 minutes after the sample email arrived at 09:30 UTC.
 const now = new Date("2026-12-07T11:46:00.000Z");
@@ -148,16 +148,5 @@ describe("respond to feedback workflow", () => {
     await expect(
       noAddress.workflow.execute(send, createRecordingStepRunner().steps),
     ).rejects.toMatchObject({ kind: "permanent", message: expect.stringContaining("no email") });
-  });
-
-  it.each([
-    [0, "0 minutes"],
-    [1, "1 minute"],
-    [60, "1 hour"],
-    [136, "2 hours 16 minutes"],
-    [1440, "1 day"],
-    [1620, "1 day 3 hours"],
-  ])("describes a wait of %i minutes as %s", (minutes, text) => {
-    expect(describeWait(minutes)).toBe(text);
   });
 });

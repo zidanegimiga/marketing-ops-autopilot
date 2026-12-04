@@ -20,6 +20,12 @@ export const feedbackTopics = [
   "other",
 ] as const;
 
+// "leak_after_work" becomes "Leak after work".
+export function topicLabel(topic: FeedbackTopic): string {
+  const words = topic.replaceAll("_", " ");
+  return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
+}
+
 export type FeedbackKind = (typeof feedbackKinds)[number];
 export type Sentiment = (typeof sentiments)[number];
 export type FeedbackTopic = (typeof feedbackTopics)[number];

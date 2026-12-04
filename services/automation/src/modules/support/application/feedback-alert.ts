@@ -1,6 +1,6 @@
 import type { CustomerHistory } from "../../crm/application/crm.ts";
 import type { TeamMessage, TeamMessageLink } from "../../team-chat/application/team-chat.ts";
-import type { Classification, FeedbackItem } from "../domain/feedback.ts";
+import { type Classification, type FeedbackItem, topicLabel } from "../domain/feedback.ts";
 import type { StoredReply } from "../domain/feedback-record.ts";
 import { feedbackActions } from "./feedback-actions.ts";
 
@@ -46,7 +46,7 @@ export function feedbackAlert({
     headline,
     fields: [
       { label: "Customer", value: item.customer.name ?? "Not given" },
-      { label: "Topic", value: topicName(classification.topic) },
+      { label: "Topic", value: topicLabel(classification.topic) },
       { label: "Received", value: describeTime(new Date(item.receivedAt), timeZone) },
     ],
     sections: [
@@ -65,11 +65,6 @@ export function feedbackAlert({
 
 function describeSentiment({ sentiment }: Classification): string {
   return sentiment === "negative" ? "Negative" : sentiment === "positive" ? "Positive" : "Neutral";
-}
-
-function topicName(topic: string): string {
-  const words = topic.replaceAll("_", " ");
-  return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
 }
 
 function describeCustomer(

@@ -11,6 +11,7 @@ import { readEvaluationFixtures } from "../modules/evaluations/adapters/files/re
 import { formatEvaluationReport } from "../modules/evaluations/application/format-evaluation-report.ts";
 import { runEvaluation } from "../modules/evaluations/application/run-evaluation.ts";
 import { readApprovedPosts } from "../modules/knowledge/adapters/files/read-approved-posts.ts";
+import { readSupportKnowledge } from "../modules/knowledge/adapters/files/read-support-knowledge.ts";
 import { createGenerateStructured } from "../modules/models/application/generate-structured.ts";
 import { createSystemClock } from "../shared/clock.ts";
 
@@ -26,6 +27,9 @@ const fixturesDirectory = fileURLToPath(
 );
 const approvedPostsFile = fileURLToPath(
   new URL("../../../../fixtures/knowledge/approved-posts.json", import.meta.url),
+);
+const supportFile = fileURLToPath(
+  new URL("../../../../fixtures/knowledge/support.json", import.meta.url),
 );
 
 async function evaluate(): Promise<void> {
@@ -45,6 +49,7 @@ async function evaluate(): Promise<void> {
     generateStructured: createGenerateStructured(provider),
     embedder,
     approvedPosts: await readApprovedPosts(approvedPostsFile),
+    supportDocuments: await readSupportKnowledge(supportFile),
   });
   const fixtures = (await readEvaluationFixtures(fixturesDirectory)).filter(
     (fixture) => selected.length === 0 || selected.includes(fixture.evaluation),

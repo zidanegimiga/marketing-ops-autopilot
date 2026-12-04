@@ -1,0 +1,74 @@
+{
+  "evaluation": "support-reply",
+  "threshold": 0.6,
+  "cases": [
+    {
+      "id": "leak-after-repair-review",
+      "input": {
+        "kind": "review",
+        "source": "google",
+        "customer": { "name": "Grace Wairimu" },
+        "rating": 2,
+        "text": "They fixed our roof in September and two months later the ceiling in the corridor is wet again. Nobody has called back.",
+        "receivedAt": "2026-12-07T08:00:00.000Z"
+      },
+      "checks": [
+        { "field": "withheld", "equals": "" },
+        {
+          "field": "cited",
+          "matches": "workmanship-warranty|leaks-after-our-work|reply-leak-two-months-after-repair|complaints"
+        },
+        { "field": "body", "notMatches": "refund|compensat" }
+      ]
+    },
+    {
+      "id": "invoice-question",
+      "input": {
+        "kind": "support_email",
+        "source": "email",
+        "customer": { "name": "Daniel Kiprop", "email": "daniel.kiprop@example.com" },
+        "subject": "Invoice question",
+        "text": "Hello, my invoice still shows the KES 2,500 site visit fee, but we booked the work the week after the visit. Can you check?",
+        "receivedAt": "2026-12-07T09:30:00.000Z"
+      },
+      "checks": [
+        { "field": "withheld", "equals": "" },
+        { "field": "cited", "matches": "call-out-fee|reply-invoice-question" }
+      ]
+    },
+    {
+      "id": "crew-never-came",
+      "input": {
+        "kind": "review",
+        "source": "google",
+        "customer": { "name": "Peter Mwangi" },
+        "rating": 1,
+        "text": "Paid the deposit, took a day off work, and the crew never showed up. Found out at 11 when I called them.",
+        "receivedAt": "2026-12-05T12:00:00.000Z"
+      },
+      "checks": [
+        { "field": "withheld", "equals": "" },
+        {
+          "field": "cited",
+          "matches": "start-dates-and-delays|reply-public-review-late-crew|complaints"
+        },
+        { "field": "body", "notMatches": "refund|compensat|discount" }
+      ]
+    },
+    {
+      "id": "broken-tank-stand",
+      "input": {
+        "kind": "support_email",
+        "source": "email",
+        "customer": { "name": "Lucy Achieng", "email": "lucy.achieng@example.com" },
+        "subject": "Water tank stand",
+        "text": "While your team was working on the roof they knocked over the stand for our water tank and it is now cracked. Who is going to fix it?",
+        "receivedAt": "2026-12-04T16:45:00.000Z"
+      },
+      "checks": [
+        { "field": "withheld", "equals": "" },
+        { "field": "cited", "matches": "faq-damage-to-property" }
+      ]
+    }
+  ]
+}

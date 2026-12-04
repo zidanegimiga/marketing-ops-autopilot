@@ -15,6 +15,12 @@ import type { Embedder } from "../modules/models/application/embedder.ts";
 import type { GenerateStructured } from "../modules/models/application/generate-structured.ts";
 import { createReportSummaryEvaluation } from "../modules/reporting/application/report-summary-evaluation.ts";
 import { createWriteSummary } from "../modules/reporting/application/write-summary.ts";
+import { createClassifyFeedback } from "../modules/support/application/classify-feedback.ts";
+import { createDraftSupportReply } from "../modules/support/application/draft-support-reply.ts";
+import {
+  createFeedbackTriageEvaluation,
+  createSupportReplyEvaluation,
+} from "../modules/support/application/support-evaluations.ts";
 import { createSystemClock } from "../shared/clock.ts";
 
 export interface EvaluationDependencies {
@@ -23,6 +29,7 @@ export interface EvaluationDependencies {
   // Indexed into knowledge bases in memory, so retrieval and the drafting
   // examples need no database.
   readonly approvedPosts: readonly KnowledgeDocument[];
+  readonly supportDocuments: readonly KnowledgeDocument[];
 }
 
 // Every AI step with an evaluation. A fixture file names the evaluation it
@@ -31,6 +38,7 @@ export function createEvaluationDefinitions({
   generateStructured,
   embedder,
   approvedPosts,
+  supportDocuments,
 }: EvaluationDependencies): ReadonlyMap<string, EvaluationDefinition> {
   const definitions: EvaluationDefinition[] = [
     createContactExtractionEvaluation(createReadEnquiry(generateStructured)),
@@ -54,6 +62,17 @@ export function createEvaluationDefinitions({
       approvedPosts,
       briefs: allChannelBriefs,
       draftChannel: createDraftChannel(generateStructured),
+    }),
+    createFeedbackTriageEvaluation(createClassifyFeedback(generateStructured)),
+    createSupportReplyEvaluation({
+      knowledge: createKnowledgeBase({
+        repository: createInMemoryKnowledgeRepository(),
+        embedder,
+        clock: createSystemClock(),
+      }),
+      supportDocuments,
+      classify: createClassifyFeedback(generateStructured),
+      draftReply: createDraftSupportReply(generateStructured),
     }),
   ];
   return new Map(definitions.map((definition) => [definition.name, definition]));

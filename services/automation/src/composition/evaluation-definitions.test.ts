@@ -14,6 +14,7 @@ const definitions = createEvaluationDefinitions({
   generateStructured: createGenerateStructured(createScriptedModelProvider([])),
   embedder: createHashingEmbedder(),
   approvedPosts: [],
+  supportDocuments: [],
 });
 
 describe("evaluation definitions", () => {
@@ -24,6 +25,8 @@ describe("evaluation definitions", () => {
       "report-summary",
       "knowledge-retrieval",
       "content-drafting",
+      "feedback-triage",
+      "support-reply",
     ]);
   });
 

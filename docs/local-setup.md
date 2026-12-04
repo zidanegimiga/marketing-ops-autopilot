@@ -64,7 +64,7 @@ Past approved posts are kept in Postgres with their embeddings, so new drafts ca
 ollama pull nomic-embed-text
 ```
 
-Then create the tables and index the sample posts:
+Then create the tables and index the sample posts, and the support policies, FAQs and past replies:
 
 ```bash
 pnpm migrate
@@ -92,6 +92,12 @@ The drafts are posted in a thread in the marketing channel (`SLACK_MARKETING_CHA
 An approved LinkedIn post is also scheduled: it takes the first free weekday slot at 09:00 in `TIME_ZONE` at least an hour away, and its Slack message says when it goes out. With `POST_SCHEDULER=log` the post is written to the service log. To queue it in Buffer, set `POST_SCHEDULER=buffer` with a Buffer API key (Settings, API) and the LinkedIn channel's id, which is in the channel's address in Buffer. Newsletter sections and emails stay approved in the table for the newsletter.
 
 `pnpm evaluate content-drafting` drafts from the three sample sources and reports what was withheld.
+
+## Support triage
+
+Reviews and support emails are classified by sentiment, topic and urgency, and a reply is drafted from the closest policies, FAQs and past replies in `fixtures/knowledge/support.json`, naming the sources it relies on. Every reply is checked before anyone sees it: figures only from the cited sources or the customer's message, no promise of money unless a cited policy makes it, and no contact details in a public reply. A reply that still fails after one more try is withheld.
+
+`pnpm evaluate feedback-triage` checks the classification on invented reviews and emails, and `pnpm evaluate support-reply` checks the drafted replies and the sources they cite.
 
 ## HubSpot and Slack
 

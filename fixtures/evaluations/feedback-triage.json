@@ -1,0 +1,127 @@
+{
+  "evaluation": "feedback-triage",
+  "threshold": 0.75,
+  "cases": [
+    {
+      "id": "leak-after-repair-review",
+      "input": {
+        "kind": "review",
+        "source": "google",
+        "customer": { "name": "Grace Wairimu" },
+        "rating": 2,
+        "text": "They fixed our roof in September and two months later the ceiling in the corridor is wet again. Nobody has called back.",
+        "receivedAt": "2026-12-07T08:00:00.000Z"
+      },
+      "checks": [
+        { "field": "sentiment", "equals": "negative" },
+        { "field": "topic", "matches": "^(leak_after_work|warranty)$" },
+        { "field": "urgent", "equals": false }
+      ]
+    },
+    {
+      "id": "water-pouring-in-now",
+      "input": {
+        "kind": "support_email",
+        "source": "email",
+        "customer": { "name": "Samuel Otieno", "email": "samuel.otieno@example.com" },
+        "subject": "URGENT roof leaking",
+        "text": "You replaced our iron sheets three weeks ago and right now water is pouring into the living room through the new roof. Please send someone today.",
+        "receivedAt": "2026-12-07T15:10:00.000Z"
+      },
+      "checks": [
+        { "field": "sentiment", "equals": "negative" },
+        { "field": "topic", "equals": "leak_after_work" },
+        { "field": "urgent", "equals": true }
+      ]
+    },
+    {
+      "id": "praise-five-stars",
+      "input": {
+        "kind": "review",
+        "source": "facebook",
+        "customer": { "name": "Mercy Njoroge" },
+        "rating": 5,
+        "text": "The crew finished our new roof in five days, kept the compound clean and explained everything. Very happy.",
+        "receivedAt": "2026-12-06T10:00:00.000Z"
+      },
+      "checks": [
+        { "field": "sentiment", "equals": "positive" },
+        { "field": "topic", "equals": "praise" },
+        { "field": "urgent", "equals": false }
+      ]
+    },
+    {
+      "id": "invoice-question",
+      "input": {
+        "kind": "support_email",
+        "source": "email",
+        "customer": { "name": "Daniel Kiprop", "email": "daniel.kiprop@example.com" },
+        "subject": "Invoice question",
+        "text": "Hello, my invoice still shows the KES 2,500 site visit fee, but we booked the work the week after the visit. Can you check?",
+        "receivedAt": "2026-12-07T09:30:00.000Z"
+      },
+      "checks": [{ "field": "topic", "equals": "pricing" }, { "field": "urgent", "equals": false }]
+    },
+    {
+      "id": "crew-never-came",
+      "input": {
+        "kind": "review",
+        "source": "google",
+        "customer": { "name": "Peter Mwangi" },
+        "rating": 1,
+        "text": "Paid the deposit, took a day off work, and the crew never showed up. Found out at 11 when I called them.",
+        "receivedAt": "2026-12-05T12:00:00.000Z"
+      },
+      "checks": [
+        { "field": "sentiment", "equals": "negative" },
+        { "field": "topic", "matches": "^(delay|communication)$" }
+      ]
+    },
+    {
+      "id": "broken-tank-stand",
+      "input": {
+        "kind": "support_email",
+        "source": "email",
+        "customer": { "name": "Lucy Achieng", "email": "lucy.achieng@example.com" },
+        "subject": "Water tank stand",
+        "text": "While your team was working on the roof they knocked over the stand for our water tank and it is now cracked. Who is going to fix it?",
+        "receivedAt": "2026-12-04T16:45:00.000Z"
+      },
+      "checks": [
+        { "field": "sentiment", "equals": "negative" },
+        { "field": "topic", "equals": "property_damage" }
+      ]
+    },
+    {
+      "id": "rude-crew-member",
+      "input": {
+        "kind": "review",
+        "source": "google",
+        "customer": { "name": "Joyce Wanjiku" },
+        "rating": 3,
+        "text": "The roof looks good, but one of the workers shouted at our house help when she asked them to move the ladder off the flower bed.",
+        "receivedAt": "2026-12-03T09:00:00.000Z"
+      },
+      "checks": [
+        { "field": "sentiment", "equals": "negative" },
+        { "field": "topic", "equals": "staff_conduct" }
+      ]
+    },
+    {
+      "id": "gutter-cleaning-request",
+      "input": {
+        "kind": "support_email",
+        "source": "email",
+        "customer": { "name": "Ibrahim Hassan", "email": "ibrahim.hassan@example.com" },
+        "subject": "Gutter cleaning",
+        "text": "Do you clean gutters? Ours are full of leaves before the short rains. We are in Lavington.",
+        "receivedAt": "2026-12-02T07:20:00.000Z"
+      },
+      "checks": [
+        { "field": "sentiment", "matches": "^(neutral|positive)$" },
+        { "field": "topic", "equals": "new_enquiry" },
+        { "field": "urgent", "equals": false }
+      ]
+    }
+  ]
+}

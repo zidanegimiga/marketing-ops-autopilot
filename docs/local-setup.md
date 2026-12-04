@@ -127,6 +127,17 @@ pnpm report:table --week 2026-11-30
 
 `--exports <folder>` reads your own exports instead, laid out the same way as `fixtures/marketing-exports/`: a folder per week named by its Monday, with the five files listed in its README. An export for the wrong dates, or with a renamed column, is refused with the file and what is wrong.
 
+The service reads from `MARKETING_EXPORTS_DIRECTORY`, the sample exports unless set. To run the whole report for a week, with the service running:
+
+```bash
+echo '{"week": "2026-11-30"}' > /tmp/week.json
+pnpm send-webhook weekly-report /tmp/week.json
+```
+
+It saves the table, writes the summary with the model, and posts the report to `SLACK_MARKETING_CHANNEL`, or the leads channel when that is empty. With `TEAM_CHAT=log` the message is in the service log. Leave out `week` to report the week that just ended. The run shows in the console; if an export was missing, put it in place and resend the run from there.
+
+`pnpm evaluate report-summary` checks the summary against three invented weeks.
+
 ## n8n
 
 n8n receives the website form and hands each lead to the service. Fill in `FORM_SIGNING_SECRET` and `N8N_ENCRYPTION_KEY` in `.env` (each an `openssl rand -hex 32`), then, with the service running:

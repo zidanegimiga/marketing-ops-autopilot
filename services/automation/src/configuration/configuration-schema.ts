@@ -75,6 +75,8 @@ const environmentVariablesSchema = z.object({
   REPLY_ESCALATION_MINUTES: z.coerce.number().int().min(1).max(10_080).default(120),
   ESCALATION_CHECK_SECONDS: z.coerce.number().int().min(5).max(3600).default(60),
   INTEGRATION_TIMEOUT_SECONDS: z.coerce.number().int().min(1).max(120).default(15),
+  MARKETING_DATA: z.enum(["exports"]).default("exports"),
+  MARKETING_EXPORTS_DIRECTORY: z.string().min(1).default("fixtures/marketing-exports"),
 });
 
 type EnvironmentVariables = z.output<typeof environmentVariablesSchema>;
@@ -138,6 +140,19 @@ export type EmailConfiguration =
 export interface ReplyConfiguration {
   readonly escalationMinutes: number;
   readonly escalationCheckMilliseconds: number;
+}
+
+// Where the weekly report reads each platform's figures. Exports are the only
+// source so far; live APIs would be further adapters.
+export type MarketingDataConfiguration = {
+  readonly adapter: "exports";
+  // Relative to the repository root unless absolute.
+  readonly directory: string;
+};
+
+export interface ReportingConfiguration {
+  readonly timeZone: string;
+  readonly marketingData: MarketingDataConfiguration;
 }
 
 export type RunStoreConfiguration =
@@ -206,6 +221,13 @@ export const configurationSchema = environmentVariablesSchema.transform((variabl
       escalationMinutes: variables.REPLY_ESCALATION_MINUTES,
       escalationCheckMilliseconds: variables.ESCALATION_CHECK_SECONDS * 1000,
     } satisfies ReplyConfiguration,
+    reporting: {
+      timeZone: variables.TIME_ZONE,
+      marketingData: {
+        adapter: variables.MARKETING_DATA,
+        directory: variables.MARKETING_EXPORTS_DIRECTORY,
+      },
+    } satisfies ReportingConfiguration,
   };
 });
 

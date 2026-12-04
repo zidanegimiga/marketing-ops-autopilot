@@ -2,6 +2,7 @@ import Fastify, { type FastifyInstance } from "fastify";
 import { createCrm } from "./composition/crm-registry.ts";
 import { createEmailSender } from "./composition/email-sender-registry.ts";
 import { selectLeadStrategies } from "./composition/lead-strategy-registry.ts";
+import { createMarketingSources } from "./composition/marketing-source-registry.ts";
 import { createModelProvider } from "./composition/model-provider-registry.ts";
 import { createRunStore, type RunStore } from "./composition/run-store-registry.ts";
 import { createTeamChat } from "./composition/team-chat-registry.ts";
@@ -65,6 +66,9 @@ export function buildAutomationService(
         emailSender: createEmailSender(configuration.email, { fetch, logger: server.log }),
         leadReplies: runStore.leadReplies,
         escalationMinutes: configuration.replies.escalationMinutes,
+        marketingSources: createMarketingSources(configuration.reporting.marketingData),
+        reports: runStore.reports,
+        timeZone: configuration.reporting.timeZone,
         clock,
       }),
   );

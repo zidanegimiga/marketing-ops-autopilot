@@ -42,6 +42,10 @@ describe("loadConfiguration", () => {
       teamChat: { adapter: "log" },
       email: { adapter: "log" },
       replies: { escalationMinutes: 120, escalationCheckMilliseconds: 60_000 },
+      reporting: {
+        timeZone: "Africa/Nairobi",
+        marketingData: { adapter: "exports", directory: "fixtures/marketing-exports" },
+      },
     });
   });
 
@@ -74,6 +78,10 @@ describe("loadConfiguration", () => {
       teamChat: { adapter: "log" },
       email: { adapter: "log" },
       replies: { escalationMinutes: 120, escalationCheckMilliseconds: 60_000 },
+      reporting: {
+        timeZone: "Africa/Nairobi",
+        marketingData: { adapter: "exports", directory: "fixtures/marketing-exports" },
+      },
     });
   });
 
@@ -369,6 +377,20 @@ describe("integrations", () => {
       signingSecret: "test-slack-signing-secret",
       userIds: { "collins-odhiambo": "U0COLLINS" },
       timeoutMilliseconds: 15_000,
+    });
+  });
+
+  it("reads the weekly report's exports from another folder", () => {
+    const { reporting } = loadConfiguration({
+      ...required,
+      RUN_STORE: "memory",
+      TIME_ZONE: "Europe/London",
+      MARKETING_EXPORTS_DIRECTORY: "/srv/exports",
+    });
+
+    expect(reporting).toEqual({
+      timeZone: "Europe/London",
+      marketingData: { adapter: "exports", directory: "/srv/exports" },
     });
   });
 

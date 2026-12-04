@@ -11,6 +11,10 @@ import { createEscalateLeadReplyWorkflow } from "../modules/replies/application/
 import type { LeadReplyRepository } from "../modules/replies/application/lead-reply-repository.ts";
 import { createSendLeadReplyWorkflow } from "../modules/replies/application/send-lead-reply-workflow.ts";
 import { createReplyTracking } from "../modules/replies/application/track-replies.ts";
+import type { MarketingSource } from "../modules/reporting/application/marketing-source.ts";
+import type { ReportRepository } from "../modules/reporting/application/report-repository.ts";
+import { createWeeklyReportWorkflow } from "../modules/reporting/application/weekly-report-workflow.ts";
+import { createWriteSummary } from "../modules/reporting/application/write-summary.ts";
 import type { WorkflowDefinition } from "../modules/runs/application/workflow-definition.ts";
 import type { TeamChat } from "../modules/team-chat/application/team-chat.ts";
 import type { Clock } from "../shared/clock.ts";
@@ -24,6 +28,9 @@ export interface WorkflowDependencies {
   readonly emailSender: EmailSender;
   readonly leadReplies: LeadReplyRepository;
   readonly escalationMinutes: number;
+  readonly marketingSources: readonly MarketingSource[];
+  readonly reports: ReportRepository;
+  readonly timeZone: string;
   readonly clock: Clock;
 }
 
@@ -37,6 +44,9 @@ export function createWorkflowDefinitions({
   emailSender,
   leadReplies,
   escalationMinutes,
+  marketingSources,
+  reports,
+  timeZone,
   clock,
 }: WorkflowDependencies): WorkflowDefinition[] {
   const salesLead = haldenSalesTeam.reps.find(({ id }) => id === haldenSalesTeam.leadRepId);
@@ -61,6 +71,14 @@ export function createWorkflowDefinitions({
       teamChat,
       clock,
       salesLead: { id: salesLead.id, name: salesLead.name },
+    }),
+    createWeeklyReportWorkflow({
+      sources: marketingSources,
+      reports,
+      writeSummary: createWriteSummary(generateStructured),
+      teamChat,
+      clock,
+      timeZone,
     }),
   ];
 }

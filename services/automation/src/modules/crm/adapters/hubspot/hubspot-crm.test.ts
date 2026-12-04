@@ -144,6 +144,102 @@ describe("HubSpot CRM", () => {
     });
   });
 
+  describe("findCustomer", () => {
+    it("finds the contact by email and reads their deals, newest first", async () => {
+      const { crm, calls } = crmWith({
+        "POST /crm/v3/objects/contacts/search": found("501", {
+          firstname: "Achieng",
+          lastname: "Otieno",
+        }),
+        "GET /crm/v4/objects/contacts/501/associations/deals?limit=100": () => ({
+          status: 200,
+          body: { results: [{ toObjectId: 901 }, { toObjectId: "902" }] },
+        }),
+        "POST /crm/v3/objects/deals/batch/read": () => ({
+          status: 200,
+          body: {
+            results: [
+              {
+                id: "901",
+                properties: {
+                  dealname: "Reroof, South B",
+                  dealstage: "closedwon",
+                  amount: "480000",
+                  createdate: "2026-08-02T09:00:00.000Z",
+                  closedate: "2026-09-14T15:00:00.000Z",
+                },
+              },
+              {
+                id: "902",
+                properties: {
+                  dealname: "Leak inspection",
+                  dealstage: "custom-stage-7",
+                  amount: "",
+                  createdate: "2026-11-20T09:00:00.000Z",
+                  closedate: null,
+                },
+              },
+            ],
+          },
+        }),
+      });
+
+      const history = await crm.findCustomer({ email: "achieng@example.com", phone: null });
+
+      expect(history).toEqual({
+        contactId: "501",
+        name: "Achieng Otieno",
+        url: "https://app.hubspot.com/contacts/1234567/record/0-1/501",
+        deals: [
+          {
+            name: "Leak inspection",
+            stage: "custom-stage-7",
+            amount: null,
+            createdOn: "2026-11-20",
+            closedOn: null,
+          },
+          {
+            name: "Reroof, South B",
+            stage: "Closed won",
+            amount: "480000",
+            createdOn: "2026-08-02",
+            closedOn: "2026-09-14",
+          },
+        ],
+      });
+      expect(calls.at(-1)?.body).toEqual({
+        properties: ["dealname", "dealstage", "amount", "createdate", "closedate"],
+        inputs: [{ id: "901" }, { id: "902" }],
+      });
+    });
+
+    it("tries the phone when the email has no match, and skips reading deals when there are none", async () => {
+      const { crm, calls } = crmWith({
+        "POST /crm/v3/objects/contacts/search": [noResults, found("502")],
+        "GET /crm/v4/objects/contacts/502/associations/deals?limit=100": () => ({
+          status: 200,
+          body: { results: [] },
+        }),
+      });
+
+      const history = await crm.findCustomer({
+        email: "achieng@example.com",
+        phone: "+254712000431",
+      });
+
+      expect(history).toMatchObject({ contactId: "502", name: null, deals: [] });
+      expect(calls.map(({ method }) => method)).toEqual(["POST", "POST", "GET"]);
+    });
+
+    it("finds no one without a match", async () => {
+      const { crm, calls } = crmWith({ "POST /crm/v3/objects/contacts/search": noResults });
+
+      expect(await crm.findCustomer({ email: null, phone: "+254712000431" })).toBeNull();
+      expect(await crm.findCustomer({ email: null, phone: null })).toBeNull();
+      expect(calls).toHaveLength(1);
+    });
+  });
+
   describe("createDeal", () => {
     it("creates the deal with its lead properties, linked to the contact", async () => {
       const { crm, calls } = crmWith({

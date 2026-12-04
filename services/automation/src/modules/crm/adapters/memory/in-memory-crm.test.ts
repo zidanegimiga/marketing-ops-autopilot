@@ -14,6 +14,26 @@ const deal = {
 } as const;
 
 describe("in-memory CRM", () => {
+  it("finds a customer by email or phone with their deals, newest first", async () => {
+    const crm = createInMemoryCrm();
+    await crm.findOrCreateContact(achieng);
+    await crm.createDeal(deal);
+    await crm.createDeal({ ...deal, title: "Gutters, South B", idempotencyKey: "run-2" });
+
+    const history = await crm.findCustomer({ email: null, phone: "+254712000431" });
+
+    expect(history).toEqual({
+      contactId: "contact-1",
+      name: "Achieng Otieno",
+      url: null,
+      deals: [
+        { name: "Gutters, South B", stage: "Open", amount: null, createdOn: null, closedOn: null },
+        { name: deal.title, stage: "Open", amount: null, createdOn: null, closedOn: null },
+      ],
+    });
+    expect(await crm.findCustomer({ email: "someone@example.com", phone: null })).toBeNull();
+  });
+
   it("creates a contact, then finds it again by phone and fills in what was missing", async () => {
     const crm = createInMemoryCrm();
 

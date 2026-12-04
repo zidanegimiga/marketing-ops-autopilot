@@ -39,6 +39,26 @@ export function createInMemoryCrm(): InMemoryCrm {
       dealIdsByKey.set(details.idempotencyKey, dealId);
       return { dealId, url: null, created: true };
     },
+    async findCustomer({ email, phone }) {
+      for (const [contactId, contact] of contacts) {
+        const sameEmail = email !== null && contact.email === email;
+        const samePhone = phone !== null && contact.phone === phone;
+        if (sameEmail || samePhone) {
+          const customerDeals = [...deals.values()]
+            .filter((deal) => deal.contactId === contactId)
+            .reverse()
+            .map((deal) => ({
+              name: deal.title,
+              stage: "Open",
+              amount: null,
+              createdOn: null,
+              closedOn: null,
+            }));
+          return { contactId, name: contact.name, url: null, deals: customerDeals };
+        }
+      }
+      return null;
+    },
   };
 }
 

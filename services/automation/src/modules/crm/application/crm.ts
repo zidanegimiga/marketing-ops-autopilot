@@ -28,10 +28,36 @@ export interface DealResult {
   readonly created: boolean;
 }
 
+export interface CustomerLookup {
+  readonly email: string | null;
+  readonly phone: string | null;
+}
+
+export interface CustomerDeal {
+  readonly name: string;
+  // The stage as people read it, such as "Closed won".
+  readonly stage: string;
+  readonly amount: string | null;
+  // Calendar dates, such as 2026-09-14.
+  readonly createdOn: string | null;
+  readonly closedOn: string | null;
+}
+
+// What the CRM knows about a customer: their record and their latest deals,
+// newest first.
+export interface CustomerHistory {
+  readonly contactId: string;
+  readonly name: string | null;
+  readonly url: string | null;
+  readonly deals: readonly CustomerDeal[];
+}
+
 // One port for every CRM. Adapters match contacts by email, then phone, and
 // classify their errors as transient or permanent step failures.
 export interface Crm {
   readonly name: string;
   findOrCreateContact(details: ContactDetails): Promise<ContactResult>;
   createDeal(details: DealDetails): Promise<DealResult>;
+  // Matches by email, then phone, never by name. Null when neither matches.
+  findCustomer(lookup: CustomerLookup): Promise<CustomerHistory | null>;
 }

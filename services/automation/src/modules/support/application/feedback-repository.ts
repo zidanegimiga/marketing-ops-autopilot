@@ -17,6 +17,8 @@ export interface FeedbackRepository {
   // is, so a retried step does not fail on its own earlier write.
   save(record: NewFeedbackRecord): Promise<void>;
   find(feedbackId: string): Promise<FeedbackRecord | undefined>;
+  // Items that arrived from `from` up to but not including `to`, oldest first.
+  listReceivedBetween(from: Date, to: Date): Promise<readonly FeedbackRecord[]>;
   recordAlert(feedbackId: string, alert: FeedbackAlert): Promise<void>;
   // Records the first response only, so two people answering at once cannot
   // both count.

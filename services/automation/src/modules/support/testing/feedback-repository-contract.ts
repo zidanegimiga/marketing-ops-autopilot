@@ -107,6 +107,26 @@ export function describeFeedbackRepositoryContract(
       );
     });
 
+    it("lists items by when they arrived, oldest first", async () => {
+      const arrivedAt = (id: string, receivedAt: string) => ({
+        ...sampleRecord,
+        id,
+        item: { ...sampleReview, receivedAt },
+      });
+      await repository.save(arrivedAt("late", "2026-12-13T20:59:59.000Z"));
+      await repository.save(arrivedAt("early", "2026-12-06T21:00:00.000Z"));
+      await repository.save(arrivedAt("before", "2026-12-06T20:59:59.000Z"));
+      await repository.save(arrivedAt("after", "2026-12-13T21:00:00.000Z"));
+
+      const listed = await repository.listReceivedBetween(
+        new Date("2026-12-06T21:00:00.000Z"),
+        new Date("2026-12-13T21:00:00.000Z"),
+      );
+
+      expect(listed.map(({ id }) => id)).toEqual(["early", "late"]);
+      expect(listed[0]?.response).toBeNull();
+    });
+
     it("records where the item was posted", async () => {
       await repository.save(sampleRecord);
 

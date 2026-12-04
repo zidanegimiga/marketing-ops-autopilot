@@ -15,6 +15,16 @@ export function createInMemoryFeedbackRepository(): FeedbackRepository {
     async find(feedbackId) {
       return records.get(feedbackId);
     },
+    async listReceivedBetween(from, to) {
+      return [...records.values()]
+        .filter(({ item }) => {
+          const received = Date.parse(item.receivedAt);
+          return received >= from.getTime() && received < to.getTime();
+        })
+        .sort(
+          (first, second) => Date.parse(first.item.receivedAt) - Date.parse(second.item.receivedAt),
+        );
+    },
     async recordAlert(feedbackId, alert) {
       const record = records.get(feedbackId);
       if (record === undefined) {

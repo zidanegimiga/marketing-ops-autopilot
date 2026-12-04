@@ -96,6 +96,16 @@ export function createPostgresFeedbackRepository(
       return row === undefined ? undefined : toRecord(row);
     },
 
+    async listReceivedBetween(from, to) {
+      const result = await database.query<FeedbackRow>(
+        `select ${columns} from feedback_items
+         where received_at >= $1 and received_at < $2
+         order by received_at, id`,
+        [from, to],
+      );
+      return result.rows.map(toRecord);
+    },
+
     async recordAlert(feedbackId, alert) {
       const result = await database.query(
         `update feedback_items

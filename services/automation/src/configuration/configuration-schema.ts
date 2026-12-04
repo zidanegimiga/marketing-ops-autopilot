@@ -2,6 +2,25 @@ import { z } from "zod";
 
 const logLevels = ["fatal", "error", "warn", "info", "debug", "trace", "silent"] as const;
 
+// Slack user ids by team member id, such as {"collins-odhiambo":"U0123ABCD"}.
+const slackUserIds = z
+  .string()
+  .transform((text, context) => {
+    try {
+      return JSON.parse(text) as unknown;
+    } catch {
+      context.issues.push({ code: "custom", message: "must be JSON", input: undefined });
+      return z.NEVER;
+    }
+  })
+  .pipe(
+    z.record(
+      z.string().min(1),
+      z.string().regex(/^[UW][A-Z0-9]+$/, { error: "must be a Slack user id, such as U0123ABCD" }),
+      { error: "must map team member ids to Slack user ids" },
+    ),
+  );
+
 const postgresUrl = z.url({ protocol: /^postgres(ql)?$/, error: "must be a postgres:// URL" });
 
 const modelVariablesSchema = z.object({
@@ -39,6 +58,13 @@ const environmentVariablesSchema = z.object({
   TEAM_CHAT: z.enum(["log", "slack"]).default("log"),
   SLACK_BOT_TOKEN: z.string().min(1).optional(),
   SLACK_LEADS_CHANNEL: z.string().min(1).optional(),
+  SLACK_SIGNING_SECRET: z.string().min(1).optional(),
+  SLACK_USER_IDS: slackUserIds.default({}),
+  EMAIL_SENDER: z.enum(["log", "brevo"]).default("log"),
+  BREVO_API_KEY: z.string().min(1).optional(),
+  EMAIL_FROM_ADDRESS: z.email({ error: "must be an email address" }).optional(),
+  REPLY_ESCALATION_MINUTES: z.coerce.number().int().min(1).max(10_080).default(120),
+  ESCALATION_CHECK_SECONDS: z.coerce.number().int().min(5).max(3600).default(60),
   INTEGRATION_TIMEOUT_SECONDS: z.coerce.number().int().min(1).max(120).default(15),
 });
 
@@ -86,8 +112,24 @@ export type TeamChatConfiguration =
       readonly adapter: "slack";
       readonly botToken: string;
       readonly channels: { readonly leads: string };
+      readonly signingSecret: string;
+      readonly userIds: Readonly<Record<string, string>>;
       readonly timeoutMilliseconds: number;
     };
+
+export type EmailConfiguration =
+  | { readonly adapter: "log" }
+  | {
+      readonly adapter: "brevo";
+      readonly apiKey: string;
+      readonly fromAddress: string;
+      readonly timeoutMilliseconds: number;
+    };
+
+export interface ReplyConfiguration {
+  readonly escalationMinutes: number;
+  readonly escalationCheckMilliseconds: number;
+}
 
 export type RunStoreConfiguration =
   | { readonly adapter: "memory" }
@@ -107,16 +149,27 @@ export const configurationSchema = environmentVariablesSchema.transform((variabl
     context.issues.push(missing("HUBSPOT_ACCESS_TOKEN", "is required when CRM is hubspot"));
   }
   const teamChat = toTeamChatConfiguration(variables);
-  for (const variable of ["SLACK_BOT_TOKEN", "SLACK_LEADS_CHANNEL"] as const) {
+  for (const variable of [
+    "SLACK_BOT_TOKEN",
+    "SLACK_LEADS_CHANNEL",
+    "SLACK_SIGNING_SECRET",
+  ] as const) {
     if (variables.TEAM_CHAT === "slack" && variables[variable] === undefined) {
       context.issues.push(missing(variable, "is required when TEAM_CHAT is slack"));
+    }
+  }
+  const email = toEmailConfiguration(variables);
+  for (const variable of ["BREVO_API_KEY", "EMAIL_FROM_ADDRESS"] as const) {
+    if (variables.EMAIL_SENDER === "brevo" && variables[variable] === undefined) {
+      context.issues.push(missing(variable, "is required when EMAIL_SENDER is brevo"));
     }
   }
   if (
     runStore === undefined ||
     model === undefined ||
     crm === undefined ||
-    teamChat === undefined
+    teamChat === undefined ||
+    email === undefined
   ) {
     return z.NEVER;
   }
@@ -135,6 +188,11 @@ export const configurationSchema = environmentVariablesSchema.transform((variabl
     leads: { scoring: variables.LEAD_SCORING, routing: variables.LEAD_ROUTING },
     crm,
     teamChat,
+    email,
+    replies: {
+      escalationMinutes: variables.REPLY_ESCALATION_MINUTES,
+      escalationCheckMilliseconds: variables.ESCALATION_CHECK_SECONDS * 1000,
+    } satisfies ReplyConfiguration,
   };
 });
 
@@ -176,13 +234,34 @@ function toTeamChatConfiguration(
   if (variables.TEAM_CHAT === "log") {
     return { adapter: "log" };
   }
-  if (variables.SLACK_BOT_TOKEN === undefined || variables.SLACK_LEADS_CHANNEL === undefined) {
+  if (
+    variables.SLACK_BOT_TOKEN === undefined ||
+    variables.SLACK_LEADS_CHANNEL === undefined ||
+    variables.SLACK_SIGNING_SECRET === undefined
+  ) {
     return undefined;
   }
   return {
     adapter: "slack",
     botToken: variables.SLACK_BOT_TOKEN,
     channels: { leads: variables.SLACK_LEADS_CHANNEL },
+    signingSecret: variables.SLACK_SIGNING_SECRET,
+    userIds: variables.SLACK_USER_IDS,
+    timeoutMilliseconds: variables.INTEGRATION_TIMEOUT_SECONDS * 1000,
+  };
+}
+
+function toEmailConfiguration(variables: EnvironmentVariables): EmailConfiguration | undefined {
+  if (variables.EMAIL_SENDER === "log") {
+    return { adapter: "log" };
+  }
+  if (variables.BREVO_API_KEY === undefined || variables.EMAIL_FROM_ADDRESS === undefined) {
+    return undefined;
+  }
+  return {
+    adapter: "brevo",
+    apiKey: variables.BREVO_API_KEY,
+    fromAddress: variables.EMAIL_FROM_ADDRESS,
     timeoutMilliseconds: variables.INTEGRATION_TIMEOUT_SECONDS * 1000,
   };
 }

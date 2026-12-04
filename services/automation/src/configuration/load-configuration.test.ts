@@ -38,6 +38,8 @@ describe("loadConfiguration", () => {
       leads: { scoring: "weighted", routing: "territory" },
       crm: { adapter: "memory" },
       teamChat: { adapter: "log" },
+      email: { adapter: "log" },
+      replies: { escalationMinutes: 120, escalationCheckMilliseconds: 60_000 },
     });
   });
 
@@ -67,6 +69,8 @@ describe("loadConfiguration", () => {
       leads: { scoring: "weighted", routing: "territory" },
       crm: { adapter: "memory" },
       teamChat: { adapter: "log" },
+      email: { adapter: "log" },
+      replies: { escalationMinutes: 120, escalationCheckMilliseconds: 60_000 },
     });
   });
 
@@ -315,14 +319,29 @@ describe("integrations", () => {
       TEAM_CHAT: "slack",
       SLACK_BOT_TOKEN: "xoxb-test-token",
       SLACK_LEADS_CHANNEL: "C0LEADS",
+      SLACK_SIGNING_SECRET: "test-slack-signing-secret",
+      SLACK_USER_IDS: '{"collins-odhiambo":"U0COLLINS"}',
     });
 
     expect(teamChat).toEqual({
       adapter: "slack",
       botToken: "xoxb-test-token",
       channels: { leads: "C0LEADS" },
+      signingSecret: "test-slack-signing-secret",
+      userIds: { "collins-odhiambo": "U0COLLINS" },
       timeoutMilliseconds: 15_000,
     });
+  });
+
+  it.each([
+    ["not JSON", "{collins"],
+    ["not an object of user ids", '{"collins-odhiambo":"Collins"}'],
+  ])("refuses Slack user ids that are %s", (_case, value) => {
+    const error = captureConfigurationError(() =>
+      loadConfiguration({ ...required, RUN_STORE: "memory", SLACK_USER_IDS: value }),
+    );
+
+    expect(error.issues).toEqual([expect.stringMatching(/^SLACK_USER_IDS[.:]/)]);
   });
 
   it("names every missing Slack setting", () => {
@@ -333,7 +352,51 @@ describe("integrations", () => {
     expect(error.issues).toEqual([
       "SLACK_BOT_TOKEN: is required when TEAM_CHAT is slack",
       "SLACK_LEADS_CHANNEL: is required when TEAM_CHAT is slack",
+      "SLACK_SIGNING_SECRET: is required when TEAM_CHAT is slack",
     ]);
+  });
+
+  it("reads the Brevo settings", () => {
+    const { email } = loadConfiguration({
+      ...required,
+      RUN_STORE: "memory",
+      EMAIL_SENDER: "brevo",
+      BREVO_API_KEY: "xkeysib-test",
+      EMAIL_FROM_ADDRESS: "replies@halden-roofing.example",
+    });
+
+    expect(email).toEqual({
+      adapter: "brevo",
+      apiKey: "xkeysib-test",
+      fromAddress: "replies@halden-roofing.example",
+      timeoutMilliseconds: 15_000,
+    });
+  });
+
+  it("names every missing Brevo setting and refuses a bad sender address", () => {
+    const missingSettings = captureConfigurationError(() =>
+      loadConfiguration({ ...required, RUN_STORE: "memory", EMAIL_SENDER: "brevo" }),
+    );
+    const badAddress = captureConfigurationError(() =>
+      loadConfiguration({ ...required, RUN_STORE: "memory", EMAIL_FROM_ADDRESS: "replies" }),
+    );
+
+    expect(missingSettings.issues).toEqual([
+      "BREVO_API_KEY: is required when EMAIL_SENDER is brevo",
+      "EMAIL_FROM_ADDRESS: is required when EMAIL_SENDER is brevo",
+    ]);
+    expect(badAddress.issues).toEqual(["EMAIL_FROM_ADDRESS: must be an email address"]);
+  });
+
+  it("reads the escalation timing", () => {
+    const { replies } = loadConfiguration({
+      ...required,
+      RUN_STORE: "memory",
+      REPLY_ESCALATION_MINUTES: "30",
+      ESCALATION_CHECK_SECONDS: "15",
+    });
+
+    expect(replies).toEqual({ escalationMinutes: 30, escalationCheckMilliseconds: 15_000 });
   });
 });
 

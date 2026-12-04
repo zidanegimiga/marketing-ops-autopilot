@@ -29,4 +29,18 @@ describe("model provider registry", () => {
 
     expect(provider).toMatchObject({ provider: "gemini", model: "gemini-3.5-flash-lite" });
   });
+
+  it("builds the Groq adapter for the configured model", () => {
+    const provider = createModelProvider(
+      {
+        adapter: "groq",
+        apiKey: "test-groq-key",
+        model: "openai/gpt-oss-20b",
+        timeoutMilliseconds: 30_000,
+      },
+      { fetch: async () => new Response() },
+    );
+
+    expect(provider).toMatchObject({ provider: "groq", model: "openai/gpt-oss-20b" });
+  });
 });

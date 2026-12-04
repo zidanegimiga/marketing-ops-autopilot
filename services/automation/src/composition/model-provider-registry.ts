@@ -1,5 +1,6 @@
 import type { ModelConfiguration } from "../configuration/configuration-schema.ts";
 import { createGeminiModelProvider } from "../modules/models/adapters/gemini/gemini-model-provider.ts";
+import { createGroqModelProvider } from "../modules/models/adapters/groq/groq-model-provider.ts";
 import { createOllamaModelProvider } from "../modules/models/adapters/ollama/ollama-model-provider.ts";
 import type { ModelProvider } from "../modules/models/application/model-provider.ts";
 
@@ -20,6 +21,7 @@ type ModelProviderFactories = {
 const modelProviderFactories: ModelProviderFactories = {
   ollama: (configuration, { fetch }) => createOllamaModelProvider(configuration, fetch),
   gemini: (configuration, { fetch }) => createGeminiModelProvider(configuration, fetch),
+  groq: (configuration, { fetch }) => createGroqModelProvider(configuration, fetch),
 };
 
 export function createModelProvider(

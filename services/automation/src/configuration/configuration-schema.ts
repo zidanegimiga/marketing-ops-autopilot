@@ -25,11 +25,13 @@ const slackUserIds = z
 const postgresUrl = z.url({ protocol: /^postgres(ql)?$/, error: "must be a postgres:// URL" });
 
 const modelVariablesSchema = z.object({
-  MODEL_PROVIDER: z.enum(["ollama", "gemini"]).default("ollama"),
+  MODEL_PROVIDER: z.enum(["ollama", "gemini", "groq"]).default("ollama"),
   OLLAMA_BASE_URL: z.url({ protocol: /^https?$/ }).default("http://127.0.0.1:11434"),
   OLLAMA_MODEL: z.string().min(1).default("qwen2.5:7b"),
   GEMINI_API_KEY: z.string().min(1).optional(),
   GEMINI_MODEL: z.string().min(1).default("gemini-3.5-flash-lite"),
+  GROQ_API_KEY: z.string().min(1).optional(),
+  GROQ_MODEL: z.string().min(1).default("openai/gpt-oss-20b"),
   EMBEDDINGS: z.enum(["ollama", "gemini", "hashing"]).default("ollama"),
   OLLAMA_EMBEDDING_MODEL: z.string().min(1).default("nomic-embed-text"),
   GEMINI_EMBEDDING_MODEL: z.string().min(1).default("gemini-embedding-2"),
@@ -108,7 +110,7 @@ export type ModelConfiguration =
       readonly timeoutMilliseconds: number;
     }
   | {
-      readonly adapter: "gemini";
+      readonly adapter: "gemini" | "groq";
       readonly apiKey: string;
       readonly model: string;
       readonly timeoutMilliseconds: number;
@@ -221,9 +223,10 @@ export const configurationSchema = environmentVariablesSchema.transform((variabl
   if (runStore === undefined) {
     context.issues.push(missing("DATABASE_URL", "is required when RUN_STORE is postgres"));
   }
-  const model = toModelConfiguration(variables);
-  if (model === undefined) {
-    context.issues.push(missing("GEMINI_API_KEY", "is required when MODEL_PROVIDER is gemini"));
+  const builtModel = toModelConfiguration(variables);
+  const model = "configuration" in builtModel ? builtModel.configuration : undefined;
+  if ("missing" in builtModel) {
+    context.issues.push(missingModelSetting(builtModel.missing, variables.MODEL_PROVIDER));
   }
   const embeddings = toEmbeddingConfiguration(variables);
   if (embeddings === undefined) {
@@ -429,25 +432,61 @@ function toPostSchedulerConfiguration(
   };
 }
 
-function toModelConfiguration(variables: ModelVariables): ModelConfiguration | undefined {
-  const timeoutMilliseconds = variables.MODEL_TIMEOUT_SECONDS * 1000;
-  if (variables.MODEL_PROVIDER === "ollama") {
-    return {
+// A provider's settings, or the variable it needs and does not have.
+type BuiltModelConfiguration =
+  | { readonly configuration: ModelConfiguration }
+  | { readonly missing: string };
+
+type ModelProviderName = ModelVariables["MODEL_PROVIDER"];
+
+// One entry per MODEL_PROVIDER value.
+const modelConfigurationBuilders: {
+  readonly [Provider in ModelProviderName]: (
+    variables: ModelVariables,
+    timeoutMilliseconds: number,
+  ) => BuiltModelConfiguration;
+} = {
+  ollama: (variables, timeoutMilliseconds) => ({
+    configuration: {
       adapter: "ollama",
       baseUrl: variables.OLLAMA_BASE_URL,
       model: variables.OLLAMA_MODEL,
       timeoutMilliseconds,
-    };
-  }
-  if (variables.GEMINI_API_KEY === undefined) {
-    return undefined;
-  }
-  return {
-    adapter: "gemini",
-    apiKey: variables.GEMINI_API_KEY,
-    model: variables.GEMINI_MODEL,
-    timeoutMilliseconds,
-  };
+    },
+  }),
+  gemini: (variables, timeoutMilliseconds) =>
+    variables.GEMINI_API_KEY === undefined
+      ? { missing: "GEMINI_API_KEY" }
+      : {
+          configuration: {
+            adapter: "gemini",
+            apiKey: variables.GEMINI_API_KEY,
+            model: variables.GEMINI_MODEL,
+            timeoutMilliseconds,
+          },
+        },
+  groq: (variables, timeoutMilliseconds) =>
+    variables.GROQ_API_KEY === undefined
+      ? { missing: "GROQ_API_KEY" }
+      : {
+          configuration: {
+            adapter: "groq",
+            apiKey: variables.GROQ_API_KEY,
+            model: variables.GROQ_MODEL,
+            timeoutMilliseconds,
+          },
+        },
+};
+
+function toModelConfiguration(variables: ModelVariables): BuiltModelConfiguration {
+  return modelConfigurationBuilders[variables.MODEL_PROVIDER](
+    variables,
+    variables.MODEL_TIMEOUT_SECONDS * 1000,
+  );
+}
+
+function missingModelSetting(variable: string, provider: ModelProviderName) {
+  return missing(variable, `is required when MODEL_PROVIDER is ${provider}`);
 }
 
 function toEmbeddingConfiguration(variables: ModelVariables): EmbeddingConfiguration | undefined {
@@ -484,11 +523,11 @@ export type Configuration = z.output<typeof configurationSchema>;
 // these settings so they run without a database or webhook secret.
 export const modelConfigurationSchema = modelVariablesSchema.transform((variables, context) => {
   const model = toModelConfiguration(variables);
-  if (model === undefined) {
-    context.issues.push(missing("GEMINI_API_KEY", "is required when MODEL_PROVIDER is gemini"));
+  if ("missing" in model) {
+    context.issues.push(missingModelSetting(model.missing, variables.MODEL_PROVIDER));
     return z.NEVER;
   }
-  return model;
+  return model.configuration;
 });
 
 // Tools that only embed text, such as the index command and the retrieval

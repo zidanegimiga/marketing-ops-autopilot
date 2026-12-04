@@ -41,6 +41,15 @@ MODEL_PROVIDER=gemini
 GEMINI_API_KEY=<your key from https://aistudio.google.com/apikey>
 ```
 
+Or Groq:
+
+```bash
+MODEL_PROVIDER=groq
+GROQ_API_KEY=<your key from https://console.groq.com/keys>
+```
+
+Groq's free plan allows about 30 requests and 8,000 tokens a minute for its default model, `openai/gpt-oss-20b`. Runs that hit the limit are retried, and the evaluations stop at the limit rather than scoring cases as failed.
+
 For Ollama, pull the model named in `OLLAMA_MODEL` once:
 
 ```bash
@@ -166,7 +175,7 @@ curl -H "Authorization: Bearer $CONSOLE_API_TOKEN" http://127.0.0.1:3000/api/con
 | --- | --- | --- |
 | `pnpm check` | Biome, TypeScript, unit tests | nothing |
 | `pnpm test:integration` | Postgres repository tests | Postgres |
-| `pnpm evaluate` | Evaluations of the AI steps against the configured model | Ollama and the model, or a Gemini key |
+| `pnpm evaluate` | Evaluations of the AI steps against the configured model | Ollama and the model, or a Gemini or Groq key |
 
 `pnpm evaluate contact-extraction` runs a single evaluation. Each case prints pass or FAIL with its time, failed checks are listed under the case, and the command exits non-zero when an evaluation falls below its threshold. Cases live in `fixtures/evaluations/`.
 

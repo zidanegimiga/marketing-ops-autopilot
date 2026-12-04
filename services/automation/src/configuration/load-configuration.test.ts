@@ -300,6 +300,31 @@ describe("loadConfiguration", () => {
       ]);
     });
 
+    it("reads the Groq settings", () => {
+      const { model } = loadConfiguration({
+        ...required,
+        RUN_STORE: "memory",
+        MODEL_PROVIDER: "groq",
+        GROQ_API_KEY: "test-groq-key",
+        GROQ_MODEL: "openai/gpt-oss-120b",
+      });
+
+      expect(model).toEqual({
+        adapter: "groq",
+        apiKey: "test-groq-key",
+        model: "openai/gpt-oss-120b",
+        timeoutMilliseconds: 120_000,
+      });
+    });
+
+    it("requires a Groq key when Groq is chosen, and not a Gemini one", () => {
+      const error = captureConfigurationError(() =>
+        loadConfiguration({ ...required, RUN_STORE: "memory", MODEL_PROVIDER: "groq" }),
+      );
+
+      expect(error.issues).toEqual(["GROQ_API_KEY: is required when MODEL_PROVIDER is groq"]);
+    });
+
     it("refuses a provider it has no adapter for", () => {
       const error = captureConfigurationError(() =>
         loadConfiguration({ ...required, RUN_STORE: "memory", MODEL_PROVIDER: "openai" }),

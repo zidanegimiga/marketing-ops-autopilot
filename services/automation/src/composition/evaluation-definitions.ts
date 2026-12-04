@@ -1,6 +1,9 @@
 import type { EvaluationDefinition } from "../modules/evaluations/application/evaluation-definition.ts";
+import { haldenServiceAreas } from "../modules/leads/adapters/static/halden-service-areas.ts";
 import { createContactExtractionEvaluation } from "../modules/leads/application/contact-extraction-evaluation.ts";
+import { createDraftReply } from "../modules/leads/application/draft-reply.ts";
 import { createReadEnquiry } from "../modules/leads/application/read-enquiry.ts";
+import { createReplyDraftingEvaluation } from "../modules/leads/application/reply-drafting-evaluation.ts";
 import type { GenerateStructured } from "../modules/models/application/generate-structured.ts";
 
 export interface EvaluationDependencies {
@@ -14,6 +17,7 @@ export function createEvaluationDefinitions({
 }: EvaluationDependencies): ReadonlyMap<string, EvaluationDefinition> {
   const definitions: EvaluationDefinition[] = [
     createContactExtractionEvaluation(createReadEnquiry(generateStructured)),
+    createReplyDraftingEvaluation(createDraftReply(generateStructured), haldenServiceAreas),
   ];
   return new Map(definitions.map((definition) => [definition.name, definition]));
 }

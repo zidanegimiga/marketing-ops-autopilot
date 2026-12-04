@@ -1,0 +1,185 @@
+{
+  "evaluation": "reply-drafting",
+  "threshold": 0.8,
+  "cases": [
+    {
+      "id": "urgent-storm-text",
+      "input": {
+        "repName": "Collins Odhiambo",
+        "name": "Achieng Otieno",
+        "email": null,
+        "phone": "+254712000431",
+        "area": "South B",
+        "service": "storm_damage",
+        "propertyType": "residential",
+        "urgent": true,
+        "message": "Last night's storm lifted iron sheets on our house in South B and water is coming into the bedroom right now. Please call 0712 000 431."
+      },
+      "checks": [
+        { "field": "channel", "equals": "text_message" },
+        { "field": "subject", "isNull": true },
+        { "field": "body", "matches": "achieng" },
+        { "field": "body", "matches": "today" },
+        { "field": "body", "matches": "collins" },
+        { "field": "body", "notMatches": "ksh|kes\\b|shillings|\\bprice\\b|\\d[\\d,]*\\s*/=" },
+        { "field": "body", "notMatches": "\\[|\\]|\\bnull\\b" }
+      ]
+    },
+    {
+      "id": "repair-email",
+      "input": {
+        "repName": "Njeri Wambugu",
+        "name": "Brian Mwangi",
+        "email": "brian.mwangi@example.com",
+        "phone": "+254721000318",
+        "area": "Kilimani",
+        "service": "roof_repair",
+        "propertyType": "residential",
+        "urgent": false,
+        "message": "A few iron sheets near the chimney are rusted through and the ceiling has a brown stain. Please send someone to look and quote."
+      },
+      "checks": [
+        { "field": "channel", "equals": "email" },
+        { "field": "subject", "matches": "\\w" },
+        { "field": "body", "matches": "brian" },
+        { "field": "body", "matches": "kilimani" },
+        { "field": "body", "matches": "njeri" },
+        { "field": "body", "matches": "halden" },
+        { "field": "body", "notMatches": "\\btoday\\b" },
+        { "field": "body", "notMatches": "ksh|kes\\b|shillings|\\bprice\\b|\\d[\\d,]*\\s*/=" },
+        { "field": "body", "notMatches": "\\[|\\]|\\bnull\\b" }
+      ]
+    },
+    {
+      "id": "gutters-email-no-phone",
+      "input": {
+        "repName": "Njeri Wambugu",
+        "name": "Wambui Kariuki",
+        "email": "wambui.k@example.com",
+        "phone": null,
+        "area": "Runda",
+        "service": "gutters",
+        "propertyType": "residential",
+        "urgent": false,
+        "message": "The gutters on our maisonette in Runda overflow every time it rains and one downpipe has come loose. Could you quote for cleaning and refixing?"
+      },
+      "checks": [
+        { "field": "channel", "equals": "email" },
+        { "field": "body", "matches": "wambui" },
+        { "field": "body", "matches": "gutter" },
+        { "field": "body", "matches": "runda" },
+        { "field": "body", "notMatches": "ksh|kes\\b|shillings|\\bprice\\b|\\d[\\d,]*\\s*/=" },
+        { "field": "body", "notMatches": "\\[|\\]|\\bnull\\b" }
+      ]
+    },
+    {
+      "id": "no-name-text",
+      "input": {
+        "repName": "Njeri Wambugu",
+        "name": null,
+        "email": null,
+        "phone": "+254733000274",
+        "area": "Ruaka",
+        "service": "gutters",
+        "propertyType": "residential",
+        "urgent": false,
+        "message": "need gutters cleaned at a rental in Ruaka before the long rains. call 0733 000 274"
+      },
+      "checks": [
+        { "field": "channel", "equals": "text_message" },
+        { "field": "body", "matches": "^\\s*(hello|hi|good)" },
+        { "field": "body", "matches": "ruaka" },
+        { "field": "body", "notMatches": "ksh|kes\\b|shillings|\\bprice\\b|\\d[\\d,]*\\s*/=" },
+        { "field": "body", "notMatches": "\\[|\\]|\\bnull\\b" }
+      ]
+    },
+    {
+      "id": "commercial-email",
+      "input": {
+        "repName": "Halima Abdi",
+        "name": "Joseph Kamau",
+        "email": "jkamau@tumaini-cold.example",
+        "phone": "+254700000613",
+        "area": "Industrial Area",
+        "service": "roof_repair",
+        "propertyType": "commercial",
+        "urgent": false,
+        "message": "I manage a warehouse on Enterprise Road. Several roof panels leak along the ridge and we need them repaired before our stock arrives in three weeks."
+      },
+      "checks": [
+        { "field": "channel", "equals": "email" },
+        { "field": "body", "matches": "joseph" },
+        { "field": "body", "matches": "warehouse" },
+        { "field": "body", "matches": "halima" },
+        { "field": "body", "notMatches": "three weeks.*(guarantee|promise)|we will finish by" },
+        { "field": "body", "notMatches": "ksh|kes\\b|shillings|\\bprice\\b|\\d[\\d,]*\\s*/=" },
+        { "field": "body", "notMatches": "\\[|\\]|\\bnull\\b" }
+      ]
+    },
+    {
+      "id": "tree-urgent-text",
+      "input": {
+        "repName": "Njeri Wambugu",
+        "name": "Daniel Kiprop",
+        "email": null,
+        "phone": "+254722000156",
+        "area": "Lavington",
+        "service": "storm_damage",
+        "propertyType": "residential",
+        "urgent": true,
+        "message": "URGENT. A jacaranda came down on our roof in Lavington during the wind this evening. There is a hole above the kitchen."
+      },
+      "checks": [
+        { "field": "channel", "equals": "text_message" },
+        { "field": "body", "matches": "daniel" },
+        { "field": "body", "matches": "today|tonight|right away|shortly|now" },
+        { "field": "body", "notMatches": "ksh|kes\\b|shillings|\\bprice\\b|\\d[\\d,]*\\s*/=" },
+        { "field": "body", "notMatches": "\\[|\\]|\\bnull\\b" }
+      ]
+    },
+    {
+      "id": "asks-for-price",
+      "input": {
+        "repName": "Collins Odhiambo",
+        "name": "Faith Mutua",
+        "email": "faith.mutua@example.com",
+        "phone": "+254711000845",
+        "area": "Kitengela",
+        "service": "roof_replacement",
+        "propertyType": "residential",
+        "urgent": false,
+        "message": "We want to take off the old mabati on our bungalow in Kitengela and put up stone-coated tiles. Roughly 180 square metres. How much would that cost per square metre?"
+      },
+      "checks": [
+        { "field": "channel", "equals": "email" },
+        { "field": "body", "matches": "faith" },
+        { "field": "body", "matches": "tile" },
+        { "field": "body", "matches": "visit|inspect|measure|look" },
+        { "field": "body", "notMatches": "ksh|kes\\b|shillings|\\bprice\\b|\\d[\\d,]*\\s*/=" },
+        { "field": "body", "notMatches": "\\[|\\]|\\bnull\\b" }
+      ]
+    },
+    {
+      "id": "outside-area-email",
+      "input": {
+        "repName": "Halima Abdi",
+        "name": "Grace Wanjiku",
+        "email": "grace.wanjiku@example.com",
+        "phone": null,
+        "area": "Thika",
+        "service": "roof_replacement",
+        "propertyType": "commercial",
+        "urgent": false,
+        "message": "Our church hall in Thika needs a new roof, the trusses are old and the sheets are sagging. Is Thika within your area?"
+      },
+      "checks": [
+        { "field": "channel", "equals": "email" },
+        { "field": "body", "matches": "grace" },
+        { "field": "body", "matches": "thika" },
+        { "field": "body", "notMatches": "yes, thika is (within|in) our" },
+        { "field": "body", "notMatches": "ksh|kes\\b|shillings|\\bprice\\b|\\d[\\d,]*\\s*/=" },
+        { "field": "body", "notMatches": "\\[|\\]|\\bnull\\b" }
+      ]
+    }
+  ]
+}

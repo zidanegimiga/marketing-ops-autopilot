@@ -2,12 +2,9 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { createExportFolderSource } from "../modules/reporting/adapters/exports/export-folder-source.ts";
 import { exportFormats } from "../modules/reporting/adapters/exports/export-formats.ts";
+import { formatChange, formatFigure } from "../modules/reporting/domain/format-figures.ts";
 import { channelLabels, type Measurement } from "../modules/reporting/domain/measurement.ts";
-import {
-  buildReportTable,
-  metricDetails,
-  type ReportRow,
-} from "../modules/reporting/domain/report-table.ts";
+import { buildReportTable, metricDetails } from "../modules/reporting/domain/report-table.ts";
 import {
   lastFullWeek,
   previousWeek,
@@ -28,15 +25,6 @@ const sampleExports = fileURLToPath(
 async function measure(folder: string, week: ReportWeek): Promise<Measurement[]> {
   const sources = exportFormats.map((format) => createExportFolderSource(folder, format));
   return (await Promise.all(sources.map((source) => source.measure(week)))).flat();
-}
-
-function show(row: ReportRow, value: number | null): string {
-  if (value === null) {
-    return "";
-  }
-  const unit = metricDetails[row.metric].unit;
-  const number = value.toLocaleString("en-KE", { maximumFractionDigits: 1 });
-  return unit === "kes" ? `KES ${number}` : unit === "percent" ? `${number}%` : number;
 }
 
 async function main(): Promise<void> {
@@ -67,9 +55,9 @@ async function main(): Promise<void> {
     ...table.rows.map((row) => [
       row.channel === "all" ? "All channels" : channelLabels[row.channel],
       metricDetails[row.metric].label,
-      show(row, row.thisWeek),
-      show(row, row.lastWeek),
-      row.changePercent === null ? "" : `${row.changePercent > 0 ? "+" : ""}${row.changePercent}%`,
+      formatFigure(row.metric, row.thisWeek),
+      formatFigure(row.metric, row.lastWeek),
+      formatChange(row.changePercent),
     ]),
   ];
   const widths = lines[0]?.map((_, column) =>

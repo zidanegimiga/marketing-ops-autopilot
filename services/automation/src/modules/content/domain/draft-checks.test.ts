@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { countWords } from "../../../shared/plain-text.ts";
 import { channelBriefs } from "./channel-briefs.ts";
 import type { ContentSource } from "./content-source.ts";
-import { checkDraft, countWords, type DraftRule } from "./draft-checks.ts";
+import { checkDraft, type DraftRule } from "./draft-checks.ts";
 
 const source: ContentSource = {
   kind: "blog_post",

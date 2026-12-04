@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ConfigurationError,
   loadConfiguration,
+  loadEmbeddingConfiguration,
   loadModelConfiguration,
 } from "./load-configuration.ts";
 
@@ -35,6 +36,12 @@ describe("loadConfiguration", () => {
         adapter: "ollama",
         baseUrl: "http://127.0.0.1:11434",
         model: "qwen2.5:7b",
+        timeoutMilliseconds: 120_000,
+      },
+      embeddings: {
+        adapter: "ollama",
+        baseUrl: "http://127.0.0.1:11434",
+        model: "nomic-embed-text",
         timeoutMilliseconds: 120_000,
       },
       leads: { scoring: "weighted", routing: "territory" },
@@ -72,6 +79,12 @@ describe("loadConfiguration", () => {
         adapter: "ollama",
         baseUrl: "http://127.0.0.1:11434",
         model: "qwen2.5:7b",
+        timeoutMilliseconds: 120_000,
+      },
+      embeddings: {
+        adapter: "ollama",
+        baseUrl: "http://127.0.0.1:11434",
+        model: "nomic-embed-text",
         timeoutMilliseconds: 120_000,
       },
       leads: { scoring: "weighted", routing: "territory" },
@@ -537,5 +550,35 @@ describe("loadModelConfiguration", () => {
     );
 
     expect(error.issues).toEqual([expect.stringMatching(/^MODEL_TIMEOUT_SECONDS: /)]);
+  });
+});
+
+describe("loadEmbeddingConfiguration", () => {
+  it("embeds with Nomic in Ollama unless told otherwise", () => {
+    expect(loadEmbeddingConfiguration({})).toEqual({
+      adapter: "ollama",
+      baseUrl: "http://127.0.0.1:11434",
+      model: "nomic-embed-text",
+      timeoutMilliseconds: 120_000,
+    });
+  });
+
+  it("embeds with Gemini when chosen, with the key", () => {
+    expect(
+      loadEmbeddingConfiguration({ EMBEDDINGS: "gemini", GEMINI_API_KEY: "test-gemini-key" }),
+    ).toEqual({
+      adapter: "gemini",
+      apiKey: "test-gemini-key",
+      model: "gemini-embedding-2",
+      timeoutMilliseconds: 120_000,
+    });
+    const error = captureConfigurationError(() =>
+      loadEmbeddingConfiguration({ EMBEDDINGS: "gemini" }),
+    );
+    expect(error.issues).toEqual(["GEMINI_API_KEY: is required when EMBEDDINGS is gemini"]);
+  });
+
+  it("needs nothing for the offline hashing embedder", () => {
+    expect(loadEmbeddingConfiguration({ EMBEDDINGS: "hashing" })).toEqual({ adapter: "hashing" });
   });
 });

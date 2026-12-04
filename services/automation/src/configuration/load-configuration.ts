@@ -2,6 +2,8 @@ import type { z } from "zod";
 import {
   type Configuration,
   configurationSchema,
+  type EmbeddingConfiguration,
+  embeddingConfigurationSchema,
   type ModelConfiguration,
   modelConfigurationSchema,
 } from "./configuration-schema.ts";
@@ -26,6 +28,12 @@ export function loadModelConfiguration(
   environmentVariables: EnvironmentVariables,
 ): ModelConfiguration {
   return parseOrThrow(modelConfigurationSchema, environmentVariables);
+}
+
+export function loadEmbeddingConfiguration(
+  environmentVariables: EnvironmentVariables,
+): EmbeddingConfiguration {
+  return parseOrThrow(embeddingConfigurationSchema, environmentVariables);
 }
 
 function parseOrThrow<Output>(

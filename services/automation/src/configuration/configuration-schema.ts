@@ -30,6 +30,9 @@ const modelVariablesSchema = z.object({
   OLLAMA_MODEL: z.string().min(1).default("qwen2.5:7b"),
   GEMINI_API_KEY: z.string().min(1).optional(),
   GEMINI_MODEL: z.string().min(1).default("gemini-3.5-flash-lite"),
+  EMBEDDINGS: z.enum(["ollama", "gemini", "hashing"]).default("ollama"),
+  OLLAMA_EMBEDDING_MODEL: z.string().min(1).default("nomic-embed-text"),
+  GEMINI_EMBEDDING_MODEL: z.string().min(1).default("gemini-embedding-2"),
   // The first call after Ollama starts also loads the model, which can take a while.
   MODEL_TIMEOUT_SECONDS: z.coerce.number().int().min(1).max(600).default(120),
 });
@@ -106,6 +109,23 @@ export type ModelConfiguration =
       readonly model: string;
       readonly timeoutMilliseconds: number;
     };
+
+// How text is turned into vectors for the knowledge base. hashing needs no
+// model and runs offline.
+export type EmbeddingConfiguration =
+  | {
+      readonly adapter: "ollama";
+      readonly baseUrl: string;
+      readonly model: string;
+      readonly timeoutMilliseconds: number;
+    }
+  | {
+      readonly adapter: "gemini";
+      readonly apiKey: string;
+      readonly model: string;
+      readonly timeoutMilliseconds: number;
+    }
+  | { readonly adapter: "hashing" };
 
 export interface LeadConfiguration {
   readonly scoring: "weighted" | "urgent-first";
@@ -186,6 +206,10 @@ export const configurationSchema = environmentVariablesSchema.transform((variabl
   if (model === undefined) {
     context.issues.push(missing("GEMINI_API_KEY", "is required when MODEL_PROVIDER is gemini"));
   }
+  const embeddings = toEmbeddingConfiguration(variables);
+  if (embeddings === undefined) {
+    context.issues.push(missing("GEMINI_API_KEY", "is required when EMBEDDINGS is gemini"));
+  }
   const crm = toCrmConfiguration(variables);
   if (crm === undefined) {
     context.issues.push(missing("HUBSPOT_ACCESS_TOKEN", "is required when CRM is hubspot"));
@@ -218,6 +242,7 @@ export const configurationSchema = environmentVariablesSchema.transform((variabl
   if (
     runStore === undefined ||
     model === undefined ||
+    embeddings === undefined ||
     crm === undefined ||
     teamChat === undefined ||
     email === undefined ||
@@ -241,6 +266,7 @@ export const configurationSchema = environmentVariablesSchema.transform((variabl
       timeZone: variables.TIME_ZONE,
     },
     model,
+    embeddings,
     leads: { scoring: variables.LEAD_SCORING, routing: variables.LEAD_ROUTING },
     crm,
     teamChat,
@@ -375,6 +401,30 @@ function toModelConfiguration(variables: ModelVariables): ModelConfiguration | u
   };
 }
 
+function toEmbeddingConfiguration(variables: ModelVariables): EmbeddingConfiguration | undefined {
+  const timeoutMilliseconds = variables.MODEL_TIMEOUT_SECONDS * 1000;
+  if (variables.EMBEDDINGS === "hashing") {
+    return { adapter: "hashing" };
+  }
+  if (variables.EMBEDDINGS === "ollama") {
+    return {
+      adapter: "ollama",
+      baseUrl: variables.OLLAMA_BASE_URL,
+      model: variables.OLLAMA_EMBEDDING_MODEL,
+      timeoutMilliseconds,
+    };
+  }
+  if (variables.GEMINI_API_KEY === undefined) {
+    return undefined;
+  }
+  return {
+    adapter: "gemini",
+    apiKey: variables.GEMINI_API_KEY,
+    model: variables.GEMINI_EMBEDDING_MODEL,
+    timeoutMilliseconds,
+  };
+}
+
 function missing(variable: string, message: string): z.core.$ZodRawIssue {
   return { code: "custom", path: [variable], message, input: undefined };
 }
@@ -390,4 +440,15 @@ export const modelConfigurationSchema = modelVariablesSchema.transform((variable
     return z.NEVER;
   }
   return model;
+});
+
+// Tools that only embed text, such as the index command and the retrieval
+// evaluation, read just these settings.
+export const embeddingConfigurationSchema = modelVariablesSchema.transform((variables, context) => {
+  const embeddings = toEmbeddingConfiguration(variables);
+  if (embeddings === undefined) {
+    context.issues.push(missing("GEMINI_API_KEY", "is required when EMBEDDINGS is gemini"));
+    return z.NEVER;
+  }
+  return embeddings;
 });

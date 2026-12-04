@@ -1,6 +1,6 @@
 // Where a message goes, by purpose. Each adapter maps these to its own
 // channels in configuration.
-export const teamChatDestinations = ["leads"] as const;
+export const teamChatDestinations = ["leads", "marketing"] as const;
 
 export type TeamChatDestination = (typeof teamChatDestinations)[number];
 
@@ -14,6 +14,8 @@ export interface TeamMessageSection {
   readonly text: string;
   // Shown as a quote: text written by someone else, or a draft.
   readonly quoted?: boolean;
+  // Shown in a fixed-width font with its spacing kept, such as a small table.
+  readonly preformatted?: boolean;
 }
 
 export interface TeamMessageLink {

@@ -42,6 +42,20 @@ describe("toSlackBlocks", () => {
     ]);
   });
 
+  it("keeps the spacing of a preformatted section in a code block", () => {
+    const blocks = toSlackBlocks({
+      ...message,
+      fields: [],
+      links: [],
+      sections: [{ title: "By channel", text: "Google Ads   13  <+62.5%>", preformatted: true }],
+    });
+
+    expect(blocks[1]).toEqual({
+      type: "section",
+      text: { type: "mrkdwn", text: "*By channel*\n```\nGoogle Ads   13  &lt;+62.5%&gt;\n```" },
+    });
+  });
+
   it("splits more than ten fields across sections", () => {
     const fields = Array.from({ length: 12 }, (_, index) => ({ label: `F${index}`, value: "v" }));
 

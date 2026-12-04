@@ -66,6 +66,7 @@ const environmentVariablesSchema = z.object({
   TEAM_CHAT: z.enum(["log", "slack"]).default("log"),
   SLACK_BOT_TOKEN: z.string().min(1).optional(),
   SLACK_LEADS_CHANNEL: z.string().min(1).optional(),
+  SLACK_MARKETING_CHANNEL: z.string().min(1).optional(),
   SLACK_SIGNING_SECRET: z.string().min(1).optional(),
   SLACK_USER_IDS: slackUserIds.default({}),
   EMAIL_SENDER: z.enum(["log", "brevo"]).default("log"),
@@ -119,7 +120,7 @@ export type TeamChatConfiguration =
   | {
       readonly adapter: "slack";
       readonly botToken: string;
-      readonly channels: { readonly leads: string };
+      readonly channels: { readonly leads: string; readonly marketing: string };
       readonly signingSecret: string;
       readonly userIds: Readonly<Record<string, string>>;
       readonly timeoutMilliseconds: number;
@@ -256,7 +257,11 @@ function toTeamChatConfiguration(
   return {
     adapter: "slack",
     botToken: variables.SLACK_BOT_TOKEN,
-    channels: { leads: variables.SLACK_LEADS_CHANNEL },
+    // The weekly report goes to the leads channel until it has its own.
+    channels: {
+      leads: variables.SLACK_LEADS_CHANNEL,
+      marketing: variables.SLACK_MARKETING_CHANNEL ?? variables.SLACK_LEADS_CHANNEL,
+    },
     signingSecret: variables.SLACK_SIGNING_SECRET,
     userIds: variables.SLACK_USER_IDS,
     timeoutMilliseconds: variables.INTEGRATION_TIMEOUT_SECONDS * 1000,

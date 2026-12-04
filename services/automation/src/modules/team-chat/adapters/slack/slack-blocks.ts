@@ -35,8 +35,12 @@ export function toSlackBlocks(message: TeamMessage, userIds: SlackUserIds = {}):
       })),
     });
   }
-  for (const { title, text, quoted } of message.sections) {
-    const body = quoted ? escapeText(text).replace(/^/gm, "> ") : escapeText(text);
+  for (const { title, text, quoted, preformatted } of message.sections) {
+    const body = preformatted
+      ? `\`\`\`\n${escapeText(text)}\n\`\`\``
+      : quoted
+        ? escapeText(text).replace(/^/gm, "> ")
+        : escapeText(text);
     const content = title === undefined ? body : `*${escapeText(title)}*\n${body}`;
     blocks.push({
       type: "section",

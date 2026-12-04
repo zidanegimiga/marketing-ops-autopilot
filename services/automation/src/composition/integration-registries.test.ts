@@ -33,7 +33,7 @@ describe("team chat registry", () => {
       {
         adapter: "slack",
         botToken: "xoxb-test-token",
-        channels: { leads: "C0LEADS" },
+        channels: { leads: "C0LEADS", marketing: "C0MARKETING" },
         signingSecret: "test-slack-signing-secret",
         userIds: {},
         timeoutMilliseconds: 15_000,

@@ -365,11 +365,25 @@ describe("integrations", () => {
     expect(teamChat).toEqual({
       adapter: "slack",
       botToken: "xoxb-test-token",
-      channels: { leads: "C0LEADS" },
+      channels: { leads: "C0LEADS", marketing: "C0LEADS" },
       signingSecret: "test-slack-signing-secret",
       userIds: { "collins-odhiambo": "U0COLLINS" },
       timeoutMilliseconds: 15_000,
     });
+  });
+
+  it("posts the weekly report to its own Slack channel when one is set", () => {
+    const { teamChat } = loadConfiguration({
+      ...required,
+      RUN_STORE: "memory",
+      TEAM_CHAT: "slack",
+      SLACK_BOT_TOKEN: "xoxb-test-token",
+      SLACK_LEADS_CHANNEL: "C0LEADS",
+      SLACK_MARKETING_CHANNEL: "C0MARKETING",
+      SLACK_SIGNING_SECRET: "test-slack-signing-secret",
+    });
+
+    expect(teamChat).toMatchObject({ channels: { leads: "C0LEADS", marketing: "C0MARKETING" } });
   });
 
   it.each([

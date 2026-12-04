@@ -7,6 +7,7 @@ import { createRunStore } from "./composition/run-store-registry.ts";
 import { createTeamChat } from "./composition/team-chat-registry.ts";
 import { createWorkflowDefinitions } from "./composition/workflow-definitions.ts";
 import type { Configuration } from "./configuration/configuration-schema.ts";
+import { registerConsoleRoutes } from "./modules/console/api/console-routes.ts";
 import { registerHealthRoutes } from "./modules/health/api/health-routes.ts";
 import { createCheckHealth } from "./modules/health/application/check-health.ts";
 import { createGenerateStructured } from "./modules/models/application/generate-structured.ts";
@@ -18,6 +19,7 @@ import { createInProcessRunScheduler } from "./modules/runs/adapters/in-process/
 import { createLoggingFailureAlert } from "./modules/runs/adapters/logging/logging-failure-alert.ts";
 import { createAcceptRun } from "./modules/runs/application/accept-run.ts";
 import { createExecuteRun } from "./modules/runs/application/execute-run.ts";
+import { createResendRun } from "./modules/runs/application/resend-run.ts";
 import type { WorkflowDefinition } from "./modules/runs/application/workflow-definition.ts";
 import { createWorkflowRegistry } from "./modules/runs/application/workflow-registry.ts";
 import { defaultRetryPolicy } from "./modules/runs/domain/retry-policy.ts";
@@ -106,6 +108,13 @@ export function buildAutomationService(
     acceptRun,
     signingSecret: configuration.webhooks.signingSecret,
     clock,
+  });
+  registerConsoleRoutes(server, {
+    token: configuration.console.token,
+    repository: runStore.repository,
+    resendRun: createResendRun({ repository: runStore.repository, workflows, scheduler }),
+    clock,
+    timeZone: configuration.console.timeZone,
   });
   if (configuration.teamChat.adapter === "slack") {
     registerSlackInteractionRoutes(server, {

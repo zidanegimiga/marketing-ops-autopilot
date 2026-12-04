@@ -3,7 +3,7 @@
 ## Requirements
 
 - Node 22 or later and pnpm 10 (`corepack enable` sets up the pinned version)
-- Docker, for Postgres
+- Docker, for Postgres and n8n
 - Ollama, for the AI steps: the desktop app on macOS and Windows, or the `ollama` Compose profile on Linux
 
 ## First run
@@ -117,6 +117,31 @@ curl -H "Authorization: Bearer $CONSOLE_API_TOKEN" http://127.0.0.1:3000/api/con
 
 `pnpm evaluate contact-extraction` runs a single evaluation. Each case prints pass or FAIL with its time, failed checks are listed under the case, and the command exits non-zero when an evaluation falls below its threshold. Cases live in `fixtures/evaluations/`.
 
+## n8n
+
+n8n receives the website form and hands each lead to the service. Fill in `FORM_SIGNING_SECRET` and `N8N_ENCRYPTION_KEY` in `.env` (each an `openssl rand -hex 32`), then, with the service running:
+
+```bash
+pnpm n8n:up
+pnpm n8n:import
+```
+
+Open http://localhost:5678 and create the owner account the first time. The Lead follow-up workflow is already published. To play the website and send a form through it:
+
+```bash
+pnpm send-form fixtures/website-form/storm-south-b.json
+```
+
+It answers 202 with the run id, and the run shows up in the console. A submission with a bad signature gets 401 from n8n and never reaches the service.
+
+After changing a workflow in the editor, write it back to `workflows/` and run the checks:
+
+```bash
+pnpm n8n:export
+```
+
+On Linux, n8n reaches the service through the Docker bridge, so the service must listen there instead of on `127.0.0.1`. Docker Desktop on macOS and Windows needs no change.
+
 ## Sending a test webhook
 
 With the service running:
@@ -125,4 +150,4 @@ With the service running:
 pnpm send-webhook <workflow> path/to/payload.json
 ```
 
-The script signs the body with `WEBHOOK_SIGNING_SECRET` the same way n8n does.
+The script signs the body with `WEBHOOK_SIGNING_SECRET` the same way n8n does, skipping n8n.

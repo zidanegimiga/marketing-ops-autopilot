@@ -1,0 +1,278 @@
+{
+  "id": "leadFollowUpFlow",
+  "name": "Lead follow-up",
+  "nodes": [
+    {
+      "id": "website-form",
+      "name": "Website form",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-form",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "webhookId": "3c6f0a52-7d1e-4b8a-9f2c-5e4d1a0b6c73"
+    },
+    {
+      "id": "check-the-form-signature",
+      "name": "Check the form signature",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// The website's form plugin signs every submission with FORM_SIGNING_SECRET:\n// x-form-signature: t=<unix seconds>,v1=<hex HMAC SHA-256 of \"<t>.<raw body>\">\nconst crypto = require(\"crypto\");\nconst toleranceSeconds = 300;\n\nconst secret = $env.FORM_SIGNING_SECRET;\nif (!secret || secret.length < 32) {\n  throw new Error(\"FORM_SIGNING_SECRET must be set to at least 32 characters\");\n}\n\nconst request = $input.first().json;\nconst rawBody = await this.helpers.getBinaryDataBuffer(0, \"data\");\nconst header = String(request.headers[\"x-form-signature\"] ?? \"\").trim();\n\nfunction check() {\n  const match = /^t=(\\d{1,12}),v1=([0-9a-f]{64})$/.exec(header);\n  if (!match) {\n    return header === \"\" ? \"missing_signature\" : \"malformed_signature\";\n  }\n  const timestamp = Number(match[1]);\n  if (Math.abs(Date.now() / 1000 - timestamp) > toleranceSeconds) {\n    return \"expired_signature\";\n  }\n  const expected = crypto\n    .createHmac(\"sha256\", secret)\n    .update(`${timestamp}.`)\n    .update(rawBody)\n    .digest();\n  // Constant time, so response timing does not reveal how close a guess was.\n  if (!crypto.timingSafeEqual(expected, Buffer.from(match[2], \"hex\"))) {\n    return \"wrong_signature\";\n  }\n  const submissionId = request.body?.submissionId;\n  if (typeof submissionId !== \"string\" || !/^[A-Za-z0-9_-]{1,100}$/.test(submissionId)) {\n    return \"missing_submission_id\";\n  }\n  return \"accepted\";\n}\n\nconst verdict = check();\nreturn [\n  {\n    json: {\n      accepted: verdict === \"accepted\",\n      reason: verdict,\n      form: verdict === \"accepted\" ? request.body : null,\n    },\n  },\n];\n"
+      }
+    },
+    {
+      "id": "signed-by-the-website-",
+      "name": "Signed by the website?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "signed",
+              "leftValue": "={{ $json.accepted }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "refuse-the-submission",
+      "name": "Refuse the submission",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        720,
+        480
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ error: $json.reason }) }}",
+        "options": {
+          "responseCode": "={{ $json.reason === 'missing_submission_id' ? 400 : 401 }}"
+        }
+      }
+    },
+    {
+      "id": "shape-the-lead",
+      "name": "Shape the lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        200
+      ],
+      "parameters": {
+        "jsCode": "// Turns the form's fields into the lead follow-up input. Blank fields are left\n// out, which the service reads as not given. The submission id becomes the\n// event id, so a form that posts twice still starts one run.\nconst form = $input.first().json.form;\nconst sourcesByCampaign = {\n  google: \"google_ads\",\n  facebook: \"meta_ads\",\n  instagram: \"meta_ads\",\n  meta: \"meta_ads\",\n};\n\nfunction text(value) {\n  return typeof value === \"string\" && value.trim() !== \"\" ? value.trim() : undefined;\n}\n\nconst lead = Object.fromEntries(\n  Object.entries({\n    source: sourcesByCampaign[String(form.utm_source ?? \"\").toLowerCase()] ?? \"website_form\",\n    message: text(form.message),\n    name: text(form.name),\n    email: text(form.email),\n    phone: text(form.phone),\n    area: text(form.area),\n  }).filter(([, value]) => value !== undefined),\n);\n\nreturn [{ json: { eventId: `website-form-${form.submissionId}`, lead } }];\n"
+      }
+    },
+    {
+      "id": "sign-for-the-service",
+      "name": "Sign for the service",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        200
+      ],
+      "parameters": {
+        "jsCode": "// Signs exactly the bytes that are sent, the way the automation service checks\n// them: HMAC SHA-256 with WEBHOOK_SIGNING_SECRET over \"<t>.<event id>.<body>\".\nconst crypto = require(\"crypto\");\n\nconst secret = $env.WEBHOOK_SIGNING_SECRET;\nif (!secret || secret.length < 32) {\n  throw new Error(\"WEBHOOK_SIGNING_SECRET must be set to at least 32 characters\");\n}\n\nconst { eventId, lead } = $input.first().json;\nconst body = JSON.stringify(lead);\nconst timestamp = Math.floor(Date.now() / 1000);\nconst signature = crypto\n  .createHmac(\"sha256\", secret)\n  .update(`${timestamp}.${eventId}.${body}`)\n  .digest(\"hex\");\n\nreturn [{ json: { eventId, body, signature: `t=${timestamp},v1=${signature}` } }];\n"
+      }
+    },
+    {
+      "id": "send-to-the-automation-service",
+      "name": "Send to the automation service",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.AUTOMATION_SERVICE_URL }}/webhooks/lead-follow-up",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-autopilot-event-id",
+              "value": "={{ $json.eventId }}"
+            },
+            {
+              "name": "x-autopilot-signature",
+              "value": "={{ $json.signature }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          },
+          "timeout": 10000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "pass-on-the-service-s-answer",
+      "name": "Pass on the service's answer",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1440,
+        100
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "responseCode": "={{ $json.statusCode < 300 || $json.statusCode === 422 ? $json.statusCode : 502 }}"
+        }
+      }
+    },
+    {
+      "id": "service-unreachable",
+      "name": "Service unreachable",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1440,
+        320
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ error: 'service_unreachable' }) }}",
+        "options": {
+          "responseCode": 503
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Website form": {
+      "main": [
+        [
+          {
+            "node": "Check the form signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check the form signature": {
+      "main": [
+        [
+          {
+            "node": "Signed by the website?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signed by the website?": {
+      "main": [
+        [
+          {
+            "node": "Shape the lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Refuse the submission",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shape the lead": {
+      "main": [
+        [
+          {
+            "node": "Sign for the service",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign for the service": {
+      "main": [
+        [
+          {
+            "node": "Send to the automation service",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send to the automation service": {
+      "main": [
+        [
+          {
+            "node": "Pass on the service's answer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Service unreachable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

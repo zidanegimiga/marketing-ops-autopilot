@@ -97,6 +97,14 @@ An approved LinkedIn post is also scheduled: it takes the first free weekday slo
 
 Reviews and support emails are classified by sentiment, topic and urgency, and a reply is drafted from the closest policies, FAQs and past replies in `fixtures/knowledge/support.json`, naming the sources it relies on. Every reply is checked before anyone sees it: figures only from the cited sources or the customer's message, no promise of money unless a cited policy makes it, and no contact details in a public reply. A reply that still fails after one more try is withheld.
 
+To triage a sample review, after `pnpm migrate` and `pnpm knowledge:index`, with the service running:
+
+```bash
+pnpm send-webhook triage-feedback fixtures/feedback/leak-after-repair-review.json
+```
+
+A negative item, or an email that needs an answer, is posted to the support channel (`SLACK_SUPPORT_CHANNEL`, or the leads channel when it is not set) with the customer's HubSpot history when an email or phone matches, and the drafted reply with the sources it relies on. Praise is only recorded. With `TEAM_CHAT=log` the alert appears in the service log.
+
 `pnpm evaluate feedback-triage` checks the classification on invented reviews and emails, and `pnpm evaluate support-reply` checks the drafted replies and the sources they cite.
 
 ## HubSpot and Slack

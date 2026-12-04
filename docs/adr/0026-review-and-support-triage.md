@@ -50,6 +50,15 @@ They live in `fixtures/knowledge/support.json` and are indexed by `pnpm knowledg
 - A reply with problems is asked for once more with the problems listed. If it still fails, the item goes to Slack without a draft and the message says why, so a person writes it from scratch.
 - Slack shows the sources by title under the draft, so the reviewer sees which policy a promise came from.
 
+### The triage workflow
+
+Steps: `classify`, then for items that need a person `find-sources`, `draft-reply`, `find-customer` (only when there is an email or phone), `save-feedback`, `post-alert` and `remember-alert`.
+
+- An item needs a person when it is negative, or when it is a support email that is not praise: a neutral question about an invoice still needs an answer.
+- Everything else, mostly praise, is only saved with its classification, for the weekly themes. No reply is drafted for it.
+- The alert goes to the support channel (`SLACK_SUPPORT_CHANNEL`, or the leads channel when it is not set). It shows the summary, the customer's words, why the rating rules changed the reading if they did, the HubSpot history, and the drafted reply with its sources by title, or the problems that withheld it. Urgent items say so in the headline.
+- Items are stored in `feedback_items` with the run id as their id, so a retried step writes the same row, and the alert is kept with the item so it can be updated when someone replies.
+
 ### Customer history
 
 The CRM port gets `findCustomer`, which matches by email, then phone, and returns the contact's link and their deals with stage, amount and close date. HubSpot reads them through the contact's deal associations. Reviews usually come with a name only; names are not matched, since two customers often share one, and the Slack message says no match was found.

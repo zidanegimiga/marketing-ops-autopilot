@@ -1,0 +1,12 @@
+{
+  "kind": "support_email",
+  "source": "email",
+  "customer": {
+    "name": "Samuel Otieno",
+    "email": "samuel.otieno@example.com",
+    "phone": "+254712000877"
+  },
+  "subject": "Roof leaking again",
+  "text": "You replaced our iron sheets three weeks ago and right now water is pouring into the living room through the new roof. Please send someone today.",
+  "receivedAt": "2026-12-07T15:10:00.000Z"
+}

@@ -1,0 +1,11 @@
+{
+  "kind": "review",
+  "source": "google",
+  "customer": {
+    "name": "Grace Wairimu"
+  },
+  "rating": 2,
+  "text": "They fixed our roof in September and two months later the ceiling in the corridor is wet again. Nobody has called back.",
+  "receivedAt": "2026-12-07T08:00:00.000Z",
+  "reference": "https://reviews.example/halden/41"
+}

@@ -26,6 +26,11 @@ import type { ReportSheet } from "../modules/reporting/application/report-sheet.
 import { createWeeklyReportWorkflow } from "../modules/reporting/application/weekly-report-workflow.ts";
 import { createWriteSummary } from "../modules/reporting/application/write-summary.ts";
 import type { WorkflowDefinition } from "../modules/runs/application/workflow-definition.ts";
+import { createClassifyFeedback } from "../modules/support/application/classify-feedback.ts";
+import { createDraftSupportReply } from "../modules/support/application/draft-support-reply.ts";
+import type { FeedbackRepository } from "../modules/support/application/feedback-repository.ts";
+import { createFindSupportSources } from "../modules/support/application/find-support-sources.ts";
+import { createTriageFeedbackWorkflow } from "../modules/support/application/triage-feedback-workflow.ts";
 import type { TeamChat } from "../modules/team-chat/application/team-chat.ts";
 import type { Clock } from "../shared/clock.ts";
 import type { LeadStrategies } from "./lead-strategy-registry.ts";
@@ -44,6 +49,7 @@ export interface WorkflowDependencies {
   readonly knowledge: KnowledgeBase;
   readonly contentDrafts: ContentDraftRepository;
   readonly postScheduler: PostScheduler;
+  readonly feedback: FeedbackRepository;
   readonly timeZone: string;
   readonly clock: Clock;
 }
@@ -64,6 +70,7 @@ export function createWorkflowDefinitions({
   knowledge,
   contentDrafts,
   postScheduler,
+  feedback,
   timeZone,
   clock,
 }: WorkflowDependencies): WorkflowDefinition[] {
@@ -113,6 +120,16 @@ export function createWorkflowDefinitions({
       teamChat,
       scheduler: postScheduler,
       postingSchedule: linkedInPostingSchedule,
+      clock,
+      timeZone,
+    }),
+    createTriageFeedbackWorkflow({
+      classify: createClassifyFeedback(generateStructured),
+      findSources: createFindSupportSources(knowledge),
+      draftReply: createDraftSupportReply(generateStructured),
+      crm,
+      feedback,
+      teamChat,
       clock,
       timeZone,
     }),

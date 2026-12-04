@@ -91,6 +91,7 @@ export function buildAutomationService(
         reportSheet: createReportSheet(configuration.reporting.sheet, { fetch, clock }),
         knowledge,
         contentDrafts: runStore.contentDrafts,
+        feedback: runStore.feedback,
         postScheduler: createPostScheduler(configuration.postScheduler, {
           fetch,
           logger: server.log,

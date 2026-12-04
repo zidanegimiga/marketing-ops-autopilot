@@ -36,6 +36,8 @@ describe("loadConfiguration", () => {
         timeoutMilliseconds: 120_000,
       },
       leads: { scoring: "weighted", routing: "territory" },
+      crm: { adapter: "memory" },
+      teamChat: { adapter: "log" },
     });
   });
 
@@ -63,6 +65,8 @@ describe("loadConfiguration", () => {
         timeoutMilliseconds: 120_000,
       },
       leads: { scoring: "weighted", routing: "territory" },
+      crm: { adapter: "memory" },
+      teamChat: { adapter: "log" },
     });
   });
 
@@ -264,6 +268,72 @@ describe("lead strategies", () => {
     );
 
     expect(error.issues).toEqual([expect.stringMatching(/^LEAD_ROUTING: /)]);
+  });
+});
+
+describe("integrations", () => {
+  it("reads the HubSpot settings", () => {
+    const { crm } = loadConfiguration({
+      ...required,
+      RUN_STORE: "memory",
+      CRM: "hubspot",
+      HUBSPOT_ACCESS_TOKEN: "test-hubspot-token",
+      HUBSPOT_PORTAL_ID: "1234567",
+      INTEGRATION_TIMEOUT_SECONDS: "20",
+    });
+
+    expect(crm).toEqual({
+      adapter: "hubspot",
+      accessToken: "test-hubspot-token",
+      portalId: "1234567",
+      pipeline: "default",
+      dealStage: "appointmentscheduled",
+      timeoutMilliseconds: 20_000,
+    });
+  });
+
+  it("requires a HubSpot token when HubSpot is chosen", () => {
+    const error = captureConfigurationError(() =>
+      loadConfiguration({ ...required, RUN_STORE: "memory", CRM: "hubspot" }),
+    );
+
+    expect(error.issues).toEqual(["HUBSPOT_ACCESS_TOKEN: is required when CRM is hubspot"]);
+  });
+
+  it("refuses a portal id that is not a number", () => {
+    const error = captureConfigurationError(() =>
+      loadConfiguration({ ...required, RUN_STORE: "memory", HUBSPOT_PORTAL_ID: "app.hubspot.com" }),
+    );
+
+    expect(error.issues).toEqual([expect.stringMatching(/^HUBSPOT_PORTAL_ID: /)]);
+  });
+
+  it("reads the Slack settings", () => {
+    const { teamChat } = loadConfiguration({
+      ...required,
+      RUN_STORE: "memory",
+      TEAM_CHAT: "slack",
+      SLACK_BOT_TOKEN: "xoxb-test-token",
+      SLACK_LEADS_CHANNEL: "C0LEADS",
+    });
+
+    expect(teamChat).toEqual({
+      adapter: "slack",
+      botToken: "xoxb-test-token",
+      channels: { leads: "C0LEADS" },
+      timeoutMilliseconds: 15_000,
+    });
+  });
+
+  it("names every missing Slack setting", () => {
+    const error = captureConfigurationError(() =>
+      loadConfiguration({ ...required, RUN_STORE: "memory", TEAM_CHAT: "slack" }),
+    );
+
+    expect(error.issues).toEqual([
+      "SLACK_BOT_TOKEN: is required when TEAM_CHAT is slack",
+      "SLACK_LEADS_CHANNEL: is required when TEAM_CHAT is slack",
+    ]);
   });
 });
 

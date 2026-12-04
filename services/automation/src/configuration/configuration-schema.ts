@@ -28,6 +28,18 @@ const environmentVariablesSchema = z.object({
   ...modelVariablesSchema.shape,
   LEAD_SCORING: z.enum(["weighted", "urgent-first"]).default("weighted"),
   LEAD_ROUTING: z.enum(["territory", "single-rep"]).default("territory"),
+  CRM: z.enum(["memory", "hubspot"]).default("memory"),
+  HUBSPOT_ACCESS_TOKEN: z.string().min(1).optional(),
+  HUBSPOT_PORTAL_ID: z
+    .string()
+    .regex(/^\d+$/, { error: "must be the numeric HubSpot account id" })
+    .optional(),
+  HUBSPOT_PIPELINE: z.string().min(1).default("default"),
+  HUBSPOT_DEAL_STAGE: z.string().min(1).default("appointmentscheduled"),
+  TEAM_CHAT: z.enum(["log", "slack"]).default("log"),
+  SLACK_BOT_TOKEN: z.string().min(1).optional(),
+  SLACK_LEADS_CHANNEL: z.string().min(1).optional(),
+  INTEGRATION_TIMEOUT_SECONDS: z.coerce.number().int().min(1).max(120).default(15),
 });
 
 type EnvironmentVariables = z.output<typeof environmentVariablesSchema>;
@@ -57,6 +69,26 @@ export interface LeadConfiguration {
   readonly routing: "territory" | "single-rep";
 }
 
+export type CrmConfiguration =
+  | { readonly adapter: "memory" }
+  | {
+      readonly adapter: "hubspot";
+      readonly accessToken: string;
+      readonly portalId: string | null;
+      readonly pipeline: string;
+      readonly dealStage: string;
+      readonly timeoutMilliseconds: number;
+    };
+
+export type TeamChatConfiguration =
+  | { readonly adapter: "log" }
+  | {
+      readonly adapter: "slack";
+      readonly botToken: string;
+      readonly channels: { readonly leads: string };
+      readonly timeoutMilliseconds: number;
+    };
+
 export type RunStoreConfiguration =
   | { readonly adapter: "memory" }
   | { readonly adapter: "postgres"; readonly database: DatabaseConfiguration };
@@ -70,7 +102,22 @@ export const configurationSchema = environmentVariablesSchema.transform((variabl
   if (model === undefined) {
     context.issues.push(missing("GEMINI_API_KEY", "is required when MODEL_PROVIDER is gemini"));
   }
-  if (runStore === undefined || model === undefined) {
+  const crm = toCrmConfiguration(variables);
+  if (crm === undefined) {
+    context.issues.push(missing("HUBSPOT_ACCESS_TOKEN", "is required when CRM is hubspot"));
+  }
+  const teamChat = toTeamChatConfiguration(variables);
+  for (const variable of ["SLACK_BOT_TOKEN", "SLACK_LEADS_CHANNEL"] as const) {
+    if (variables.TEAM_CHAT === "slack" && variables[variable] === undefined) {
+      context.issues.push(missing(variable, "is required when TEAM_CHAT is slack"));
+    }
+  }
+  if (
+    runStore === undefined ||
+    model === undefined ||
+    crm === undefined ||
+    teamChat === undefined
+  ) {
     return z.NEVER;
   }
   return {
@@ -86,6 +133,8 @@ export const configurationSchema = environmentVariablesSchema.transform((variabl
     },
     model,
     leads: { scoring: variables.LEAD_SCORING, routing: variables.LEAD_ROUTING },
+    crm,
+    teamChat,
   };
 });
 
@@ -101,6 +150,40 @@ function toRunStoreConfiguration(
   return {
     adapter: "postgres",
     database: { url: variables.DATABASE_URL, poolSize: variables.DATABASE_POOL_SIZE },
+  };
+}
+
+function toCrmConfiguration(variables: EnvironmentVariables): CrmConfiguration | undefined {
+  if (variables.CRM === "memory") {
+    return { adapter: "memory" };
+  }
+  if (variables.HUBSPOT_ACCESS_TOKEN === undefined) {
+    return undefined;
+  }
+  return {
+    adapter: "hubspot",
+    accessToken: variables.HUBSPOT_ACCESS_TOKEN,
+    portalId: variables.HUBSPOT_PORTAL_ID ?? null,
+    pipeline: variables.HUBSPOT_PIPELINE,
+    dealStage: variables.HUBSPOT_DEAL_STAGE,
+    timeoutMilliseconds: variables.INTEGRATION_TIMEOUT_SECONDS * 1000,
+  };
+}
+
+function toTeamChatConfiguration(
+  variables: EnvironmentVariables,
+): TeamChatConfiguration | undefined {
+  if (variables.TEAM_CHAT === "log") {
+    return { adapter: "log" };
+  }
+  if (variables.SLACK_BOT_TOKEN === undefined || variables.SLACK_LEADS_CHANNEL === undefined) {
+    return undefined;
+  }
+  return {
+    adapter: "slack",
+    botToken: variables.SLACK_BOT_TOKEN,
+    channels: { leads: variables.SLACK_LEADS_CHANNEL },
+    timeoutMilliseconds: variables.INTEGRATION_TIMEOUT_SECONDS * 1000,
   };
 }
 

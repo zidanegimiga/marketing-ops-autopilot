@@ -55,6 +55,16 @@ docker compose --file infra/docker-compose.yml exec ollama ollama pull qwen2.5:7
 
 The first request after Ollama starts loads the model into memory and can take a minute. `MODEL_TIMEOUT_SECONDS` allows for that.
 
+## HubSpot and Slack
+
+Without accounts, leads go to an in-memory CRM and Slack messages go to the service log. To use the real ones, fill in the HubSpot and Slack settings in `.env` (the comments there list the scopes each app needs), set `CRM=hubspot` and `TEAM_CHAT=slack`, then create the custom deal properties once:
+
+```bash
+pnpm hubspot:setup
+```
+
+Run it again if someone deletes or changes one of those properties in HubSpot; it only creates what is missing.
+
 ## Checks
 
 | Command | What it runs | Needs |

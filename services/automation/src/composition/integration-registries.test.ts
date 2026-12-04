@@ -1,0 +1,43 @@
+import type { FastifyBaseLogger } from "fastify";
+import { describe, expect, it } from "vitest";
+import { createCrm } from "./crm-registry.ts";
+import { createTeamChat } from "./team-chat-registry.ts";
+
+const fetch = async () => new Response();
+const logger = { info: () => {} } as unknown as FastifyBaseLogger;
+
+describe("CRM registry", () => {
+  it.each([
+    [{ adapter: "memory" } as const, "memory"],
+    [
+      {
+        adapter: "hubspot",
+        accessToken: "test-hubspot-token",
+        portalId: null,
+        pipeline: "default",
+        dealStage: "appointmentscheduled",
+        timeoutMilliseconds: 15_000,
+      } as const,
+      "hubspot",
+    ],
+  ])("builds the adapter named in the configuration", (configuration, name) => {
+    expect(createCrm(configuration, { fetch }).name).toBe(name);
+  });
+});
+
+describe("team chat registry", () => {
+  it.each([
+    [{ adapter: "log" } as const, "log"],
+    [
+      {
+        adapter: "slack",
+        botToken: "xoxb-test-token",
+        channels: { leads: "C0LEADS" },
+        timeoutMilliseconds: 15_000,
+      } as const,
+      "slack",
+    ],
+  ])("builds the adapter named in the configuration", (configuration, name) => {
+    expect(createTeamChat(configuration, { fetch, logger }).name).toBe(name);
+  });
+});

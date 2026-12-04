@@ -65,6 +65,16 @@ pnpm hubspot:setup
 
 Run it again if someone deletes or changes one of those properties in HubSpot; it only creates what is missing.
 
+### Buttons in Slack
+
+The Send, Edit and Mark as sent buttons call the service back, so Slack needs a public address for it. Locally, a tunnel such as `cloudflared tunnel --url http://127.0.0.1:3000` gives one. In the Slack app settings, turn on Interactivity and set the request URL to `https://<tunnel address>/slack/interactions`, then copy the signing secret from Basic Information into `SLACK_SIGNING_SECRET`.
+
+Each press shows up in the console as a `send-lead-reply` run. A lead nobody answers within `REPLY_ESCALATION_MINUTES` gets an `escalate-lead-reply` run, which posts in the alert's thread. Set `REPLY_ESCALATION_MINUTES=1` to see one without waiting two hours.
+
+### Email
+
+With `EMAIL_SENDER=log`, Send writes the email to the service log. To send for real, set `EMAIL_SENDER=brevo` with a Brevo API key and a sender address verified in Brevo. The free plan allows 300 emails a day.
+
 ## Checks
 
 | Command | What it runs | Needs |

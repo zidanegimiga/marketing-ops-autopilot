@@ -117,6 +117,16 @@ curl -H "Authorization: Bearer $CONSOLE_API_TOKEN" http://127.0.0.1:3000/api/con
 
 `pnpm evaluate contact-extraction` runs a single evaluation. Each case prints pass or FAIL with its time, failed checks are listed under the case, and the command exits non-zero when an evaluation falls below its threshold. Cases live in `fixtures/evaluations/`.
 
+## Weekly report
+
+The weekly report starts from each platform's CSV export, one folder per week. To see the report table for the sample exports:
+
+```bash
+pnpm report:table --week 2026-11-30
+```
+
+`--exports <folder>` reads your own exports instead, laid out the same way as `fixtures/marketing-exports/`: a folder per week named by its Monday, with the five files listed in its README. An export for the wrong dates, or with a renamed column, is refused with the file and what is wrong.
+
 ## n8n
 
 n8n receives the website form and hands each lead to the service. Fill in `FORM_SIGNING_SECRET` and `N8N_ENCRYPTION_KEY` in `.env` (each an `openssl rand -hex 32`), then, with the service running:

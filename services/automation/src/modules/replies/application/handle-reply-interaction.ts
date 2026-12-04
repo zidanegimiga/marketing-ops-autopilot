@@ -19,6 +19,12 @@ export interface ReplyInteractionDependencies {
   readonly teamChat: TeamChat;
 }
 
+// The action and form ids this handler takes, for the interaction chain.
+export const replyInteractionIds = {
+  actionIds: Object.values(replyActionIds),
+  formIds: [editReplyFormId],
+};
+
 const done: InteractionOutcome = { kind: "done" };
 
 // Turns reply buttons and the edit form into runs. Opening the form is the

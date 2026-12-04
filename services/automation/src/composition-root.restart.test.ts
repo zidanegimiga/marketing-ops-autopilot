@@ -2,6 +2,7 @@ import { expect, it, vi } from "vitest";
 import { buildAutomationService } from "./composition-root.ts";
 import { loadConfiguration } from "./configuration/load-configuration.ts";
 import { createInMemoryLeadReplyRepository } from "./modules/replies/adapters/in-memory/in-memory-lead-reply-repository.ts";
+import { createInMemoryReportRepository } from "./modules/reporting/adapters/in-memory/in-memory-report-repository.ts";
 import { createInMemoryRunRepository } from "./modules/runs/adapters/in-memory/in-memory-run-repository.ts";
 import { interruptedRunReason } from "./modules/runs/application/recover-interrupted-runs.ts";
 import { createCountingCrm, createSampleWorkflow } from "./modules/runs/testing/sample-workflow.ts";
@@ -40,6 +41,7 @@ it("turns a run cut off by the last stop into a dead letter that resends from wh
       runStore: {
         repository,
         leadReplies: createInMemoryLeadReplyRepository(),
+        reports: createInMemoryReportRepository(),
         probes: [],
         close: async () => {},
       },

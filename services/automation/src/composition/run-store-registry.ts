@@ -6,6 +6,9 @@ import type { HealthProbe } from "../modules/health/application/health-probe.ts"
 import { createInMemoryLeadReplyRepository } from "../modules/replies/adapters/in-memory/in-memory-lead-reply-repository.ts";
 import { createPostgresLeadReplyRepository } from "../modules/replies/adapters/postgres/postgres-lead-reply-repository.ts";
 import type { LeadReplyRepository } from "../modules/replies/application/lead-reply-repository.ts";
+import { createInMemoryReportRepository } from "../modules/reporting/adapters/in-memory/in-memory-report-repository.ts";
+import { createPostgresReportRepository } from "../modules/reporting/adapters/postgres/postgres-report-repository.ts";
+import type { ReportRepository } from "../modules/reporting/application/report-repository.ts";
 import { createInMemoryRunRepository } from "../modules/runs/adapters/in-memory/in-memory-run-repository.ts";
 import { createPostgresRunRepository } from "../modules/runs/adapters/postgres/postgres-run-repository.ts";
 import type { RunRepository } from "../modules/runs/application/run-repository.ts";
@@ -14,6 +17,7 @@ import type { RunRepository } from "../modules/runs/application/run-repository.t
 export interface RunStore {
   readonly repository: RunRepository;
   readonly leadReplies: LeadReplyRepository;
+  readonly reports: ReportRepository;
   readonly probes: readonly HealthProbe[];
   close(): Promise<void>;
 }
@@ -35,6 +39,7 @@ const runStoreFactories: RunStoreFactories = {
   memory: () => ({
     repository: createInMemoryRunRepository(),
     leadReplies: createInMemoryLeadReplyRepository(),
+    reports: createInMemoryReportRepository(),
     probes: [],
     close: async () => {},
   }),
@@ -46,6 +51,7 @@ const runStoreFactories: RunStoreFactories = {
     return {
       repository: createPostgresRunRepository(pool),
       leadReplies: createPostgresLeadReplyRepository(pool),
+      reports: createPostgresReportRepository(pool),
       probes: [createPostgresHealthProbe(pool)],
       close: () => pool.end(),
     };

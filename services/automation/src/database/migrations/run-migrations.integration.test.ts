@@ -6,6 +6,7 @@ const migrationsOnDisk = [
   "0001-create-run-log.sql",
   "0002-create-lead-replies.sql",
   "0003-index-runs-for-console.sql",
+  "0004-create-weekly-reports.sql",
 ];
 
 describe("runMigrations against Postgres", () => {
@@ -36,6 +37,8 @@ describe("runMigrations against Postgres", () => {
       "run_steps",
       "runs",
       "schema_migrations",
+      "weekly_report_rows",
+      "weekly_reports",
     ]);
   });
 

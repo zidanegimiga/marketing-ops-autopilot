@@ -1,0 +1,29 @@
+Record ID,First Name,Last Name,Email,Phone Number,Create Date,Original Traffic Source,Lifecycle Stage
+41566,Abdi,Ochieng,,0735 000 183,2026-11-23 06:57,Organic Search,Lead
+41587,Muthoni,Kariuki,muthoni.kariuki@example.com,0726 000 443,2026-11-23 09:00,Email Marketing,Lead
+41626,Zawadi,Ochieng,,0716 000 335,2026-11-23 13:57,Paid Social,Lead
+41642,Wanjiru,Gitau,wanjiru.gitau@example.com,0735 000 216,2026-11-23 16:12,Paid Social,Lead
+41648,Achieng,Owino,,0700 000 808,2026-11-24 08:05,Offline Sources,Lead
+41654,Achieng,Rotich,achieng.rotich@example.com,0740 000 400,2026-11-24 10:00,Paid Social,Lead
+41693,Muthoni,Mburu,muthoni.mburu@example.com,0705 000 214,2026-11-24 13:33,Organic Search,Lead
+41731,Kamau,Wafula,kamau.wafula@example.com,0720 000 588,2026-11-24 14:20,Paid Search,Lead
+41749,Halima,Otieno,,0712 000 122,2026-11-24 14:48,Paid Search,Lead
+41783,Juma,Nduta,,0726 000 324,2026-11-24 18:41,Organic Search,Lead
+41790,Abdi,Chege,abdi.chege@example.com,0740 000 856,2026-11-24 19:00,Social Media,Lead
+41811,Fatuma,Wafula,,0714 000 146,2026-11-25 13:00,Paid Search,Lead
+41818,Wekesa,Njeri,,0708 000 676,2026-11-25 19:48,Organic Search,Lead
+41857,Ouma,Njeri,ouma.njeri@example.com,0723 000 378,2026-11-25 21:00,Paid Search,Lead
+41871,Gathoni,Gitau,gathoni.gitau@example.com,0732 000 281,2026-11-26 06:12,Paid Search,Lead
+41907,Mutua,Kosgei,mutua.kosgei@example.com,0700 000 237,2026-11-26 11:48,Organic Search,Lead
+41915,Akinyi,Rotich,akinyi.rotich@example.com,0724 000 980,2026-11-26 14:41,Direct Traffic,Lead
+41920,Barasa,Mutiso,barasa.mutiso@example.com,0749 000 396,2026-11-26 14:41,Organic Search,Lead
+41947,Kiprono,Kariuki,,0705 000 739,2026-11-27 07:20,Direct Traffic,Lead
+41970,Karanja,Chege,karanja.chege@example.com,0739 000 382,2026-11-27 13:33,Paid Search,Lead
+41997,Atieno,Kariuki,atieno.kariuki@example.com,0703 000 402,2026-11-27 14:41,Paid Search,Lead
+42013,Omondi,Chege,omondi.chege@example.com,0740 000 777,2026-11-27 20:33,Referrals,Lead
+42040,Halima,Ngugi,,0749 000 198,2026-11-28 07:33,Paid Search,Lead
+42079,Jeptoo,Gitau,jeptoo.gitau@example.com,0716 000 798,2026-11-28 08:41,Paid Social,Lead
+42118,Barasa,Ngugi,barasa.ngugi@example.com,0715 000 475,2026-11-28 15:57,Organic Search,Lead
+42139,Wekesa,Rotich,wekesa.rotich@example.com,0705 000 199,2026-11-29 06:41,Organic Search,Lead
+42160,Zawadi,Rotich,zawadi.rotich@example.com,0727 000 467,2026-11-29 14:12,Organic Search,Lead
+42169,Barasa,Kamau,,0702 000 599,2026-11-29 17:57,Direct Traffic,Lead

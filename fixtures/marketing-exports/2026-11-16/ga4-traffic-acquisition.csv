@@ -1,0 +1,17 @@
+# ----------------------------------------
+# Traffic acquisition: Session primary channel group (Default Channel Group)
+# Account: Halden Roofing & Exteriors
+# Property: haldenroofing.example - GA4
+# ----------------------------------------
+#
+# Start date: 20261116
+# End date: 20261122
+Session primary channel group (Default Channel Group),Sessions,Engaged sessions,Engagement rate,Average engagement time per session,Events per session,Event count,Key events
+Organic Search,912,559,0.6129,94.2627,7.1316,6504,9
+Paid Search,386,241,0.6244,83.8356,7.1166,2747,12
+Paid Social,314,180,0.5732,53.1012,7.3790,2317,6
+Direct,238,157,0.6597,80.4036,5.4160,1289,3
+Organic Social,120,73,0.6083,42.1195,7.3167,878,0
+Email,86,45,0.5233,84.1572,7.1163,612,0
+Referral,72,41,0.5694,50.2470,7.0833,510,0
+Unassigned,12,7,0.5833,41.8609,5.4167,65,0

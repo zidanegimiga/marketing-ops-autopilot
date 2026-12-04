@@ -1,6 +1,7 @@
 import type {
   FeedbackAlert,
   FeedbackRecord,
+  FeedbackResponse,
   NewFeedbackRecord,
 } from "../domain/feedback-record.ts";
 
@@ -17,4 +18,10 @@ export interface FeedbackRepository {
   save(record: NewFeedbackRecord): Promise<void>;
   find(feedbackId: string): Promise<FeedbackRecord | undefined>;
   recordAlert(feedbackId: string, alert: FeedbackAlert): Promise<void>;
+  // Records the first response only, so two people answering at once cannot
+  // both count.
+  recordResponse(
+    feedbackId: string,
+    response: FeedbackResponse,
+  ): Promise<"recorded" | "already_responded">;
 }

@@ -62,8 +62,12 @@ export function describeFeedbackRepositoryContract(
       await repository.save(sampleRecord);
       await repository.save(email);
 
-      expect(await repository.find(sampleRecord.id)).toEqual({ ...sampleRecord, alert: null });
-      expect(await repository.find(email.id)).toEqual({ ...email, alert: null });
+      expect(await repository.find(sampleRecord.id)).toEqual({
+        ...sampleRecord,
+        alert: null,
+        response: null,
+      });
+      expect(await repository.find(email.id)).toEqual({ ...email, alert: null, response: null });
       expect(await repository.find("run-14")).toBeUndefined();
     });
 
@@ -73,6 +77,33 @@ export function describeFeedbackRepositoryContract(
 
       expect((await repository.find(sampleRecord.id))?.corrections).toEqual(
         sampleRecord.corrections,
+      );
+    });
+
+    it("records the first response only", async () => {
+      const emailed = {
+        kind: "emailed" as const,
+        respondedBy: "wanjiru",
+        respondedAt: new Date("2026-12-07T10:15:00.000Z"),
+        subject: "Re: Invoice question",
+        body: "Thank you for checking.",
+      };
+      await repository.save(sampleRecord);
+
+      expect(await repository.recordResponse(sampleRecord.id, emailed)).toBe("recorded");
+      expect(
+        await repository.recordResponse(sampleRecord.id, {
+          kind: "marked_replied",
+          respondedBy: "brian",
+          respondedAt: new Date("2026-12-07T10:16:00.000Z"),
+          subject: null,
+          body: null,
+        }),
+      ).toBe("already_responded");
+
+      expect((await repository.find(sampleRecord.id))?.response).toEqual(emailed);
+      await expect(repository.recordResponse("missing", emailed)).rejects.toThrow(
+        FeedbackNotFoundError,
       );
     });
 

@@ -11,6 +11,7 @@ const migrationsOnDisk = [
   "0006-create-content-drafts.sql",
   "0007-schedule-content-drafts.sql",
   "0008-create-feedback-items.sql",
+  "0009-record-feedback-responses.sql",
 ];
 
 describe("runMigrations against Postgres", () => {

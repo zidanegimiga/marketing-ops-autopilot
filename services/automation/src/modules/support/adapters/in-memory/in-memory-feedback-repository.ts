@@ -9,7 +9,7 @@ export function createInMemoryFeedbackRepository(): FeedbackRepository {
   return {
     async save(record) {
       if (!records.has(record.id)) {
-        records.set(record.id, { ...record, alert: null });
+        records.set(record.id, { ...record, alert: null, response: null });
       }
     },
     async find(feedbackId) {
@@ -21,6 +21,17 @@ export function createInMemoryFeedbackRepository(): FeedbackRepository {
         throw new FeedbackNotFoundError(feedbackId);
       }
       records.set(feedbackId, { ...record, alert });
+    },
+    async recordResponse(feedbackId, response) {
+      const record = records.get(feedbackId);
+      if (record === undefined) {
+        throw new FeedbackNotFoundError(feedbackId);
+      }
+      if (record.response !== null) {
+        return "already_responded";
+      }
+      records.set(feedbackId, { ...record, response });
+      return "recorded";
     },
   };
 }

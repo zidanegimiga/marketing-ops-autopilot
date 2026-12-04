@@ -25,6 +25,17 @@ export interface FeedbackAlert {
   readonly content: TeamMessage;
 }
 
+// The first answer to the customer: an email sent from Slack, or a reply
+// posted by hand, such as on the review site, and marked as done.
+export interface FeedbackResponse {
+  readonly kind: "emailed" | "marked_replied";
+  readonly respondedBy: string;
+  readonly respondedAt: Date;
+  // The text as sent, when it is known.
+  readonly subject: string | null;
+  readonly body: string | null;
+}
+
 export interface FeedbackRecord {
   // The triage run's id: a retried step writes the same row.
   readonly id: string;
@@ -35,7 +46,23 @@ export interface FeedbackRecord {
   readonly reply: StoredReply;
   readonly customerContactId: string | null;
   readonly alert: FeedbackAlert | null;
+  readonly response: FeedbackResponse | null;
   readonly createdAt: Date;
 }
 
-export type NewFeedbackRecord = Omit<FeedbackRecord, "alert">;
+export type NewFeedbackRecord = Omit<FeedbackRecord, "alert" | "response">;
+
+// Minutes from the item arriving to its first response, the measure for
+// negative items. Null until someone responds.
+export function minutesToFirstResponse(
+  receivedAt: string,
+  response: Pick<FeedbackResponse, "respondedAt"> | null,
+): number | null {
+  if (response === null) {
+    return null;
+  }
+  return Math.max(
+    0,
+    Math.round((response.respondedAt.getTime() - Date.parse(receivedAt)) / 60_000),
+  );
+}

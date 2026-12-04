@@ -10,11 +10,16 @@ import type {
   FeedbackTopic,
   Sentiment,
 } from "../../domain/feedback.ts";
-import type { FeedbackRecord, StoredReply } from "../../domain/feedback-record.ts";
+import type {
+  FeedbackRecord,
+  FeedbackResponse,
+  StoredReply,
+} from "../../domain/feedback-record.ts";
 
 const columns = `id, kind, source, customer_name, customer_email, customer_phone, rating, subject,
   text, reference, received_at, sentiment, topic, urgent, summary, corrections, reply,
-  customer_contact_id, alert_channel, alert_message_id, alert_content, created_at`;
+  customer_contact_id, alert_channel, alert_message_id, alert_content, created_at, responded_at,
+  responded_by, response_kind, response_subject, response_body`;
 
 interface FeedbackRow {
   id: string;
@@ -39,6 +44,11 @@ interface FeedbackRow {
   alert_message_id: string | null;
   alert_content: TeamMessage | null;
   created_at: Date;
+  responded_at: Date | null;
+  responded_by: string | null;
+  response_kind: FeedbackResponse["kind"] | null;
+  response_subject: string | null;
+  response_body: string | null;
 }
 
 export function createPostgresFeedbackRepository(
@@ -97,6 +107,33 @@ export function createPostgresFeedbackRepository(
         throw new FeedbackNotFoundError(feedbackId);
       }
     },
+
+    async recordResponse(feedbackId, response) {
+      const result = await database.query(
+        `update feedback_items
+         set responded_at = $2, responded_by = $3, response_kind = $4, response_subject = $5,
+           response_body = $6
+         where id = $1 and responded_at is null`,
+        [
+          feedbackId,
+          response.respondedAt,
+          response.respondedBy,
+          response.kind,
+          response.subject,
+          response.body,
+        ],
+      );
+      if (result.rowCount === 1) {
+        return "recorded";
+      }
+      const exists = await database.query("select 1 from feedback_items where id = $1", [
+        feedbackId,
+      ]);
+      if (exists.rowCount === 0) {
+        throw new FeedbackNotFoundError(feedbackId);
+      }
+      return "already_responded";
+    },
   };
 }
 
@@ -134,6 +171,16 @@ function toRecord(row: FeedbackRow): FeedbackRecord {
             channel: row.alert_channel,
             messageId: row.alert_message_id,
             content: row.alert_content,
+          },
+    response:
+      row.responded_at === null || row.responded_by === null || row.response_kind === null
+        ? null
+        : {
+            kind: row.response_kind,
+            respondedBy: row.responded_by,
+            respondedAt: row.responded_at,
+            subject: row.response_subject,
+            body: row.response_body,
           },
     createdAt: row.created_at,
   };

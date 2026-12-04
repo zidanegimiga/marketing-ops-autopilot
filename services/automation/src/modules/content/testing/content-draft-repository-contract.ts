@@ -69,6 +69,8 @@ export function describeContentDraftRepositoryContract(
         reviewedAt: null,
         reviewedBy: null,
         edited: false,
+        publishAt: null,
+        scheduledPost: null,
       });
       expect((await repository.find(second.id))?.examples).toEqual([]);
       expect(await repository.find("run-7-newsletter-1")).toBeUndefined();
@@ -111,6 +113,47 @@ export function describeContentDraftRepositoryContract(
       });
     });
 
+    it("gives each draft on a channel its own slot, and keeps it on a retry", async () => {
+      const slots = [new Date("2026-12-08T06:00:00.000Z"), new Date("2026-12-09T06:00:00.000Z")];
+      const second = { ...sampleDraft, id: "run-7-linkedin-2", position: 2 };
+      const newsletter = {
+        ...sampleDraft,
+        id: "run-7-newsletter-1",
+        channel: "newsletter" as const,
+      };
+      await repository.save([sampleDraft, second, newsletter]);
+
+      expect(await repository.reserveSlot(sampleDraft.id, slots)).toEqual(slots[0]);
+      expect(await repository.reserveSlot(sampleDraft.id, slots.slice(1))).toEqual(slots[0]);
+      expect(await repository.reserveSlot(second.id, slots)).toEqual(slots[1]);
+      expect(await repository.reserveSlot(newsletter.id, slots)).toEqual(slots[0]);
+      expect((await repository.find(second.id))?.publishAt).toEqual(slots[1]);
+    });
+
+    it("finds no slot when every one is taken", async () => {
+      const slot = new Date("2026-12-08T06:00:00.000Z");
+      const second = { ...sampleDraft, id: "run-7-linkedin-2", position: 2 };
+      await repository.save([sampleDraft, second]);
+      await repository.reserveSlot(sampleDraft.id, [slot]);
+
+      expect(await repository.reserveSlot(second.id, [slot])).toBeNull();
+      expect((await repository.find(second.id))?.publishAt).toBeNull();
+    });
+
+    it("records the scheduler's post", async () => {
+      await repository.save([sampleDraft]);
+
+      await repository.recordScheduledPost(sampleDraft.id, {
+        scheduler: "buffer",
+        postId: "post-41",
+      });
+
+      expect((await repository.find(sampleDraft.id))?.scheduledPost).toEqual({
+        scheduler: "buffer",
+        postId: "post-41",
+      });
+    });
+
     it("says when the draft does not exist", async () => {
       await expect(repository.recordReview("missing", approval)).rejects.toThrow(
         DraftNotFoundError,
@@ -118,6 +161,10 @@ export function describeContentDraftRepositoryContract(
       await expect(repository.recordReviewMessage("missing", sampleReviewMessage)).rejects.toThrow(
         DraftNotFoundError,
       );
+      await expect(repository.reserveSlot("missing", [])).rejects.toThrow(DraftNotFoundError);
+      await expect(
+        repository.recordScheduledPost("missing", { scheduler: "log", postId: "log:missing" }),
+      ).rejects.toThrow(DraftNotFoundError);
     });
   });
 }

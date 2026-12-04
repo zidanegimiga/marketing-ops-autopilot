@@ -1,4 +1,5 @@
 import type { TeamMessage } from "../../team-chat/application/team-chat.ts";
+import type { ScheduledPost } from "../application/post-scheduler.ts";
 import type { ContentChannel } from "./channel-brief.ts";
 
 export type DraftStatus = "awaiting" | "approved" | "rejected";
@@ -33,11 +34,20 @@ export interface ContentDraft {
   readonly reviewedBy: string | null;
   // Whether the reviewer changed the text before approving it.
   readonly edited: boolean;
+  // The slot an approved draft was given, and the scheduler's post for it.
+  readonly publishAt: Date | null;
+  readonly scheduledPost: ScheduledPost | null;
 }
 
 export type NewContentDraft = Omit<
   ContentDraft,
-  "status" | "reviewMessage" | "reviewedAt" | "reviewedBy" | "edited"
+  | "status"
+  | "reviewMessage"
+  | "reviewedAt"
+  | "reviewedBy"
+  | "edited"
+  | "publishAt"
+  | "scheduledPost"
 >;
 
 export function contentDraftId(runId: string, channel: ContentChannel, position: number): string {

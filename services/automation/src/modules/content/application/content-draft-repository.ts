@@ -4,6 +4,7 @@ import type {
   ReviewDecision,
   ReviewMessage,
 } from "../domain/content-draft.ts";
+import type { ScheduledPost } from "./post-scheduler.ts";
 
 export interface DraftReview {
   readonly decision: ReviewDecision;
@@ -30,4 +31,9 @@ export interface ContentDraftRepository {
   recordReviewMessage(draftId: string, message: ReviewMessage): Promise<void>;
   // Records the decision, unless the draft was already reviewed.
   recordReview(draftId: string, review: DraftReview): Promise<"recorded" | "already_reviewed">;
+  // Gives the draft the first slot no other draft on its channel has, from
+  // slots in order, and returns it. A draft that already has one keeps it.
+  // Null when every slot is taken.
+  reserveSlot(draftId: string, slots: readonly Date[]): Promise<Date | null>;
+  recordScheduledPost(draftId: string, post: ScheduledPost): Promise<void>;
 }

@@ -9,6 +9,7 @@ const migrationsOnDisk = [
   "0004-create-weekly-reports.sql",
   "0005-create-knowledge-base.sql",
   "0006-create-content-drafts.sql",
+  "0007-schedule-content-drafts.sql",
 ];
 
 describe("runMigrations against Postgres", () => {

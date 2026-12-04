@@ -9,7 +9,10 @@ import type { ContentDraft, DraftStatus } from "../../domain/content-draft.ts";
 
 const columns = `id, run_id, source_title, source_url, topic, channel, position, title, body,
   examples, status, review_channel, review_message_id, review_content, created_at, reviewed_at,
-  reviewed_by, edited`;
+  reviewed_by, edited, publish_at, scheduler, scheduled_post_id`;
+
+// Postgres's code for a broken unique constraint.
+const uniqueViolation = "23505";
 
 interface ContentDraftRow {
   id: string;
@@ -30,6 +33,9 @@ interface ContentDraftRow {
   reviewed_at: Date | null;
   reviewed_by: string | null;
   edited: boolean;
+  publish_at: Date | null;
+  scheduler: string | null;
+  scheduled_post_id: string | null;
 }
 
 export function createPostgresContentDraftRepository(
@@ -108,6 +114,44 @@ export function createPostgresContentDraftRepository(
       }
       return "already_reviewed";
     },
+
+    async reserveSlot(draftId, slots) {
+      const draft = await find(draftId);
+      if (draft === undefined) {
+        throw new DraftNotFoundError(draftId);
+      }
+      if (draft.publishAt !== null) {
+        return draft.publishAt;
+      }
+      for (const slot of slots) {
+        try {
+          const result = await database.query<{ publish_at: Date }>(
+            `update content_drafts set publish_at = $2
+             where id = $1 and publish_at is null
+             returning publish_at`,
+            [draftId, slot],
+          );
+          // Reserved by a retry of the same run in the meantime.
+          return result.rows[0]?.publish_at ?? (await find(draftId))?.publishAt ?? null;
+        } catch (error) {
+          // Another draft on the channel has this slot; try the next one.
+          if ((error as { code?: string }).code !== uniqueViolation) {
+            throw error;
+          }
+        }
+      }
+      return null;
+    },
+
+    async recordScheduledPost(draftId, post) {
+      const result = await database.query(
+        `update content_drafts set scheduler = $2, scheduled_post_id = $3 where id = $1`,
+        [draftId, post.scheduler, post.postId],
+      );
+      if (result.rowCount === 0) {
+        throw new DraftNotFoundError(draftId);
+      }
+    },
   };
 }
 
@@ -136,5 +180,10 @@ function toContentDraft(row: ContentDraftRow): ContentDraft {
     reviewedAt: row.reviewed_at,
     reviewedBy: row.reviewed_by,
     edited: row.edited,
+    publishAt: row.publish_at,
+    scheduledPost:
+      row.scheduler === null || row.scheduled_post_id === null
+        ? null
+        : { scheduler: row.scheduler, postId: row.scheduled_post_id },
   };
 }

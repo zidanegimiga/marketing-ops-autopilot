@@ -27,6 +27,8 @@ export function createInMemoryContentDraftRepository(): ContentDraftRepository {
             reviewedAt: null,
             reviewedBy: null,
             edited: false,
+            publishAt: null,
+            scheduledPost: null,
           });
         }
       }
@@ -52,6 +54,26 @@ export function createInMemoryContentDraftRepository(): ContentDraftRepository {
         reviewedAt,
       });
       return "recorded";
+    },
+    async reserveSlot(draftId, slots) {
+      const draft = existing(draftId);
+      if (draft.publishAt !== null) {
+        return draft.publishAt;
+      }
+      const taken = new Set(
+        [...drafts.values()]
+          .filter(({ channel, publishAt }) => channel === draft.channel && publishAt !== null)
+          .map(({ publishAt }) => publishAt?.getTime()),
+      );
+      const free = slots.find((slot) => !taken.has(slot.getTime()));
+      if (free === undefined) {
+        return null;
+      }
+      drafts.set(draftId, { ...draft, publishAt: free });
+      return free;
+    },
+    async recordScheduledPost(draftId, scheduledPost) {
+      drafts.set(draftId, { ...existing(draftId), scheduledPost });
     },
   };
 }

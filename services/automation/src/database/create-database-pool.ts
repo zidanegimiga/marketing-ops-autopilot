@@ -18,7 +18,7 @@ export function createDatabasePool(
     max: database.poolSize,
     connectionTimeoutMillis: 5_000,
     idleTimeoutMillis: 30_000,
-    ...(options.schema === undefined ? {} : { options: `-c search_path=${options.schema}` }),
+    ...(options.schema === undefined ? {} : { options: `-c search_path=${options.schema},public` }),
   });
   pool.on("error", options.onIdleConnectionError);
   return pool;

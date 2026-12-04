@@ -3,6 +3,9 @@ import type { RunStoreConfiguration } from "../configuration/configuration-schem
 import { createDatabasePool } from "../database/create-database-pool.ts";
 import { createPostgresHealthProbe } from "../modules/health/adapters/postgres-health-probe.ts";
 import type { HealthProbe } from "../modules/health/application/health-probe.ts";
+import { createInMemoryKnowledgeRepository } from "../modules/knowledge/adapters/in-memory/in-memory-knowledge-repository.ts";
+import { createPostgresKnowledgeRepository } from "../modules/knowledge/adapters/postgres/postgres-knowledge-repository.ts";
+import type { KnowledgeRepository } from "../modules/knowledge/application/knowledge-repository.ts";
 import { createInMemoryLeadReplyRepository } from "../modules/replies/adapters/in-memory/in-memory-lead-reply-repository.ts";
 import { createPostgresLeadReplyRepository } from "../modules/replies/adapters/postgres/postgres-lead-reply-repository.ts";
 import type { LeadReplyRepository } from "../modules/replies/application/lead-reply-repository.ts";
@@ -18,6 +21,7 @@ export interface RunStore {
   readonly repository: RunRepository;
   readonly leadReplies: LeadReplyRepository;
   readonly reports: ReportRepository;
+  readonly knowledge: KnowledgeRepository;
   readonly probes: readonly HealthProbe[];
   close(): Promise<void>;
 }
@@ -40,6 +44,7 @@ const runStoreFactories: RunStoreFactories = {
     repository: createInMemoryRunRepository(),
     leadReplies: createInMemoryLeadReplyRepository(),
     reports: createInMemoryReportRepository(),
+    knowledge: createInMemoryKnowledgeRepository(),
     probes: [],
     close: async () => {},
   }),
@@ -52,6 +57,7 @@ const runStoreFactories: RunStoreFactories = {
       repository: createPostgresRunRepository(pool),
       leadReplies: createPostgresLeadReplyRepository(pool),
       reports: createPostgresReportRepository(pool),
+      knowledge: createPostgresKnowledgeRepository(pool),
       probes: [createPostgresHealthProbe(pool)],
       close: () => pool.end(),
     };

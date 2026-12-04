@@ -7,6 +7,7 @@ const migrationsOnDisk = [
   "0002-create-lead-replies.sql",
   "0003-index-runs-for-console.sql",
   "0004-create-weekly-reports.sql",
+  "0005-create-knowledge-base.sql",
 ];
 
 describe("runMigrations against Postgres", () => {
@@ -33,6 +34,8 @@ describe("runMigrations against Postgres", () => {
 
     expect(applied).toEqual(migrationsOnDisk);
     expect(await tablesInSchema()).toEqual([
+      "knowledge_chunks",
+      "knowledge_documents",
       "lead_replies",
       "run_steps",
       "runs",

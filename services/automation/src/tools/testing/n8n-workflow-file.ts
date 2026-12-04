@@ -41,12 +41,25 @@ export function findNode(workflow: WorkflowFile, name: string): WorkflowNode {
   return found;
 }
 
+// Runs a Code node on one item and gives the first item it returns.
 export async function runCodeNode(
   workflow: WorkflowFile,
   name: string,
   input: Item,
   options: CodeNodeOptions,
 ): Promise<Item["json"]> {
+  const [first] = await runCodeNodeOnItems(workflow, name, [input], options);
+  return first ?? {};
+}
+
+// Runs a Code node in "run once for all items" mode and gives every item it
+// returns.
+export async function runCodeNodeOnItems(
+  workflow: WorkflowFile,
+  name: string,
+  inputs: readonly Item[],
+  options: CodeNodeOptions,
+): Promise<Item["json"][]> {
   const run = new AsyncFunction(
     "$input",
     "$env",
@@ -59,10 +72,10 @@ export async function runCodeNode(
   };
   const output: Item[] = await run.call(
     context,
-    { first: () => input },
+    { first: () => inputs[0], all: () => [...inputs] },
     options.env,
     options.now,
     createRequire(import.meta.url),
   );
-  return output[0]?.json ?? {};
+  return output.map(({ json }) => json);
 }

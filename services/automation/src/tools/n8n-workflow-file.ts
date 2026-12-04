@@ -34,6 +34,15 @@ export function readWorkflowId(contents: string): string {
   return portableWorkflowSchema.parse(JSON.parse(contents)).id;
 }
 
+// A workflow with a node that uses n8n credentials, such as a mailbox or a
+// Google account. It cannot be published until those credentials are added in
+// n8n, so the import leaves it for the owner to publish.
+export function needsCredentials(contents: string): boolean {
+  return portableWorkflowSchema
+    .parse(JSON.parse(contents))
+    .nodes.some((node) => node.credentials !== undefined && node.disabled !== true);
+}
+
 function fileNameFor(name: string): string {
   return name
     .toLowerCase()

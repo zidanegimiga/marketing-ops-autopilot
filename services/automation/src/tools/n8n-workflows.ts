@@ -3,11 +3,12 @@ import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { readWorkflowId, toWorkflowFiles } from "./n8n-workflow-file.ts";
+import { needsCredentials, readWorkflowId, toWorkflowFiles } from "./n8n-workflow-file.ts";
 
 const usage = `Usage: pnpm n8n:import | pnpm n8n:export
 
-import  loads every file in workflows/ into the running n8n and publishes it.
+import  loads every file in workflows/ into the running n8n and publishes the
+        ones that need no n8n credentials.
 export  writes every workflow in n8n back to workflows/, one file each, without
         the details that belong to this n8n instance.`;
 
@@ -40,8 +41,12 @@ async function importWorkflows(environmentFile: string): Promise<void> {
   inN8n(environmentFile, "n8n", "import:workflow", "--separate", "--input=/workflows");
   const fileNames = (await readdir(workflowsDirectory)).filter((name) => name.endsWith(".json"));
   for (const fileName of fileNames) {
-    const id = readWorkflowId(await readFile(join(workflowsDirectory, fileName), "utf8"));
-    inN8n(environmentFile, "n8n", "publish:workflow", `--id=${id}`);
+    const contents = await readFile(join(workflowsDirectory, fileName), "utf8");
+    if (needsCredentials(contents)) {
+      console.info(`Imported ${fileName}; add its credentials in n8n, then publish it there`);
+      continue;
+    }
+    inN8n(environmentFile, "n8n", "publish:workflow", `--id=${readWorkflowId(contents)}`);
     console.info(`Imported and published ${fileName}`);
   }
 }

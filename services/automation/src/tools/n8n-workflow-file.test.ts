@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readWorkflowId, toWorkflowFiles } from "./n8n-workflow-file.ts";
+import { needsCredentials, readWorkflowId, toWorkflowFiles } from "./n8n-workflow-file.ts";
 
 const exported = {
   updatedAt: "2026-12-04T04:49:49.092Z",
@@ -39,5 +39,24 @@ describe("toWorkflowFiles", () => {
 describe("readWorkflowId", () => {
   it("reads the id from a workflow file", () => {
     expect(readWorkflowId(JSON.stringify(exported))).toBe("leadFollowUpFlow");
+  });
+});
+
+describe("needsCredentials", () => {
+  const withNode = (node: Record<string, unknown>) =>
+    JSON.stringify({ ...exported, nodes: [...exported.nodes, node] });
+  const mailbox = {
+    name: "New support email",
+    type: "n8n-nodes-base.emailReadImap",
+    credentials: { imap: { id: "supportInboxImap", name: "Support inbox" } },
+  };
+
+  it("is true when a node uses n8n credentials", () => {
+    expect(needsCredentials(withNode(mailbox))).toBe(true);
+  });
+
+  it("is false for a workflow that signs with environment secrets only", () => {
+    expect(needsCredentials(JSON.stringify(exported))).toBe(false);
+    expect(needsCredentials(withNode({ ...mailbox, disabled: true }))).toBe(false);
   });
 });

@@ -1,0 +1,179 @@
+{
+  "id": "googleReviewFlow",
+  "name": "Google reviews",
+  "nodes": [
+    {
+      "id": "every-15-minutes",
+      "name": "Every 15 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "list-the-latest-reviews",
+      "name": "List the latest reviews",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://mybusiness.googleapis.com/v4/{{ $env.GOOGLE_BUSINESS_LOCATION }}/reviews",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "pageSize",
+              "value": "50"
+            },
+            {
+              "name": "orderBy",
+              "value": "updateTime desc"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "credentials": {
+        "googleOAuth2Api": {
+          "id": "haldenGoogleAuth",
+          "name": "Google Business Profile"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "shape-new-reviews",
+      "name": "Shape new reviews",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Turns Google reviews written in the last three days into triage-feedback\n// input. Every poll sends them all again: the review id is the event id, so\n// the service triages each review once and answers repeats as already\n// received. Three days covers n8n or the service being down over a weekend.\nconst crypto = require(\"crypto\");\nconst windowDays = 3;\nconst stars = { ONE: 1, TWO: 2, THREE: 3, FOUR: 4, FIVE: 5 };\n\nfunction text(value, maximum) {\n  return typeof value === \"string\" && value.trim() !== \"\"\n    ? value.trim().slice(0, maximum)\n    : undefined;\n}\n\nconst since = Date.now() - windowDays * 24 * 60 * 60 * 1000;\nconst reviews = $input.first().json.reviews ?? [];\n\nreturn reviews.flatMap((review) => {\n  const written = Date.parse(review.createTime);\n  const rating = stars[review.starRating];\n  const comment = text(review.comment, 5000);\n  if (!text(review.reviewId, 1000) || Number.isNaN(written) || written < since) {\n    return [];\n  }\n  if (comment === undefined && rating === undefined) {\n    return [];\n  }\n  const name = review.reviewer?.isAnonymous ? undefined : text(review.reviewer?.displayName, 200);\n  const feedback = Object.fromEntries(\n    Object.entries({\n      kind: \"review\",\n      source: \"google\",\n      customer: name === undefined ? {} : { name },\n      rating,\n      // A rating with no words still counts in the weekly themes.\n      text: comment ?? `Rated ${rating} ${rating === 1 ? \"star\" : \"stars\"} with no written review.`,\n      receivedAt: new Date(written).toISOString(),\n      reference: text(review.reviewReplyUrl, 500),\n    }).filter(([, value]) => value !== undefined),\n  );\n  const digest = crypto.createHash(\"sha256\").update(review.reviewId).digest(\"hex\").slice(0, 40);\n  return [{ json: { eventId: `google-review-${digest}`, feedback } }];\n});\n"
+      }
+    },
+    {
+      "id": "sign-for-the-service",
+      "name": "Sign for the service",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Signs exactly the bytes that are sent, the way the automation service checks\n// them: HMAC SHA-256 with WEBHOOK_SIGNING_SECRET over \"<t>.<event id>.<body>\".\n// One request per item.\nconst crypto = require(\"crypto\");\n\nconst secret = $env.WEBHOOK_SIGNING_SECRET;\nif (!secret || secret.length < 32) {\n  throw new Error(\"WEBHOOK_SIGNING_SECRET must be set to at least 32 characters\");\n}\n\nconst timestamp = Math.floor(Date.now() / 1000);\nreturn $input.all().map(({ json: { eventId, feedback } }) => {\n  const body = JSON.stringify(feedback);\n  const signature = crypto\n    .createHmac(\"sha256\", secret)\n    .update(`${timestamp}.${eventId}.${body}`)\n    .digest(\"hex\");\n  return { json: { eventId, body, signature: `t=${timestamp},v1=${signature}` } };\n});\n"
+      }
+    },
+    {
+      "id": "send-to-the-automation-service",
+      "name": "Send to the automation service",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.AUTOMATION_SERVICE_URL }}/webhooks/triage-feedback",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-autopilot-event-id",
+              "value": "={{ $json.eventId }}"
+            },
+            {
+              "name": "x-autopilot-signature",
+              "value": "={{ $json.signature }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "Every 15 minutes": {
+      "main": [
+        [
+          {
+            "node": "List the latest reviews",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List the latest reviews": {
+      "main": [
+        [
+          {
+            "node": "Shape new reviews",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shape new reviews": {
+      "main": [
+        [
+          {
+            "node": "Sign for the service",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign for the service": {
+      "main": [
+        [
+          {
+            "node": "Send to the automation service",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

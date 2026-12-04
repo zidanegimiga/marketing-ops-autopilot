@@ -37,10 +37,12 @@ services:
     environment:
       # Encrypts credentials saved in n8n. Changing it makes them unreadable.
       N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:-}
-      # The two secrets the Code nodes sign and check with, read through $env.
-      # Nothing else from .env is passed in.
+      # The two secrets the Code nodes sign and check with, and the Google
+      # location the reviews workflow reads, through $env. Nothing else from
+      # .env is passed in; mailbox and Google sign-ins are n8n credentials.
       FORM_SIGNING_SECRET: ${FORM_SIGNING_SECRET:-}
       WEBHOOK_SIGNING_SECRET: ${WEBHOOK_SIGNING_SECRET:-}
+      GOOGLE_BUSINESS_LOCATION: ${GOOGLE_BUSINESS_LOCATION:-}
       AUTOMATION_SERVICE_URL: http://host.docker.internal:${HTTP_PORT:-3000}
       N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
       NODE_FUNCTION_ALLOW_BUILTIN: crypto

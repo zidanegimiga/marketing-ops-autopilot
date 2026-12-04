@@ -220,6 +220,15 @@ pnpm send-blog-post fixtures/blog-posts/sagging-ceiling-boards.json
 
 The website signs it with `FORM_SIGNING_SECRET` like its forms, and the post id (the file name, unless `--post-id` is given) becomes the event id, so sending the same post twice drafts once.
 
+The Support inbox and Google reviews workflows hand reviews and support emails to the triage. They need sign-ins that live in n8n, so the import leaves them unpublished. To turn them on:
+
+1. In n8n, add an IMAP credential named "Support inbox" for the support mailbox, and a Google OAuth2 API credential named "Google Business Profile" with the scope `https://www.googleapis.com/auth/business.manage`.
+2. Open each workflow, pick the credential in its first node or its Google request, and save.
+3. For Google reviews, set `GOOGLE_BUSINESS_LOCATION` in `.env` to `accounts/<account id>/locations/<location id>` and restart n8n with `pnpm n8n:up`.
+4. Publish both workflows.
+
+Without these accounts, `pnpm send-webhook triage-feedback` plays what they send (see "Support triage" above).
+
 After changing a workflow in the editor, write it back to `workflows/` and run the checks:
 
 ```bash

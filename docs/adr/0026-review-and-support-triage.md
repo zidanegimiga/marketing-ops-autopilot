@@ -7,7 +7,7 @@ Status: Proposed
 
 Halden gets Google reviews, Facebook reviews and support emails. Unhappy customers wait longest: someone has to notice the review, look the customer up in HubSpot, find the warranty terms and write something careful. The plan asks for each item to be classified, for negative ones to reach Slack with the customer's history and a drafted reply that cites where its facts come from, and for the themes to feed the weekly report. The measure is the time to first response on negative items.
 
-This is built in parts: the classification and the cited reply, the triage workflow with HubSpot and Slack, replying from Slack, the report, and then the n8n intake.
+This is built in parts: the classification and the cited reply, the triage workflow with HubSpot and Slack, replying from Slack, the report, and the n8n intake.
 
 ## Decision
 
@@ -22,7 +22,7 @@ This is built in parts: the classification and the cited reply, the triage workf
 - `subject`, for emails, and `text` (up to 5,000 characters).
 - `receivedAt`, and an optional `reference` such as the review's address.
 
-n8n uses the review id or the email's message id as the event id, so the same item twice is triaged once.
+n8n uses the review id or the email's message id as the event id, so the same item twice is triaged once. How n8n gets them is under "Intake in n8n".
 
 ### Classification
 
@@ -83,6 +83,17 @@ The CRM port gets `findCustomer`, which matches by email, then phone, and return
 - The reporting module reads feedback through its own port, `FeedbackSource`, with an adapter in the support module over the feedback store. The report does not depend on how feedback is stored.
 - The feedback figures are not part of the report table, so they are not in the written summary, the stored report or the sheet. They are counts, not channel metrics, and the model is not asked to comment on them.
 
+### Intake in n8n
+
+Two workflows, one per source, so each is set up and published on its own:
+
+- **Support inbox**: n8n's Email Trigger (IMAP) on the support mailbox, marking each email as read once fetched. A Code node takes the customer's own words (the quoted earlier message below "On ... wrote:" and quoted lines are left out, and HTML is turned into text when there is no plain part), the sender's name and address, the subject and the date. Automatic mail, marked by an `Auto-Submitted` header other than `no`, is skipped, so out-of-office replies and bounces are not triaged. The event id is `email-` and a SHA-256 of the message id.
+- **Google reviews**: every 15 minutes, the Google Business Profile API's reviews list for the location in `GOOGLE_BUSINESS_LOCATION`, newest first, 50 at most. Reviews written in the last three days are sent every time; the event id is `google-review-` and a SHA-256 of the review id, so the service triages each once and answers the repeats as already received. That needs no state in n8n, and a gap of up to three days (n8n or the service down over a weekend) loses nothing. A star rating with no words is sent as "Rated 1 star with no written review." so it still counts in the themes. An anonymous reviewer's name is left out.
+- Both sign each item for the service like the other workflows and send it to `POST /webhooks/triage-feedback`, tried three times five seconds apart. A refusal fails the n8n execution, where it shows in n8n's list of executions.
+- The mailbox and the Google account are n8n credentials, named in the workflow files but kept only in n8n. `pnpm n8n:import` publishes the workflows that need no credentials and leaves these two for the owner to publish after adding them.
+- Facebook is not read. Its Graph API documents page recommendations as deprecated from version 22, so there is no supported way to fetch them. A Facebook review can still be sent with `source: "facebook"` through the same webhook.
+- Hashes rather than the ids themselves, because the service's event ids allow only letters, digits and `._:-` up to 200 characters, and message ids do not keep to that (Google does not promise what its review ids contain).
+
 ### The evaluation
 
 `feedback-triage` runs classification on invented reviews and emails in `fixtures/evaluations/feedback-triage.json` and checks the sentiment, the topic and the urgency. `support-reply` drafts replies for some of them with sources from an in-memory index and checks that nothing is withheld and that each reply cites the source a person would use.
@@ -95,4 +106,7 @@ The CRM port gets `findCustomer`, which matches by email, then phone, and return
 - Marking a review as replied takes the person's word for it. The time recorded is when they pressed the button, which may be later than when they actually answered.
 - An item that arrives late on Sunday is usually unanswered when the report runs at 07:00 on Monday. The answered count shows it, and the next week's report shows the item as answered in its "last week" figures.
 - The feedback figures are only in the Slack message. A week reported again shows the feedback as it stands then.
+- Facebook reviews do not come in on their own. Someone has to send them, or answer them on Facebook without the triage.
+- An edited Google review is not triaged again: its review id is the same.
+- An email that fails all three tries is already marked as read. It shows as a failed execution in n8n, and the fix is to resend that execution or mark the email unread.
 - The topic list will need changing as real feedback arrives; changing it changes how past weeks compare in the report.

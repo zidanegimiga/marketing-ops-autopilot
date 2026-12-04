@@ -1,14 +1,13 @@
 import { describe, expect, it } from "vitest";
+import { createFixedClock } from "../../../shared/clock.ts";
 import { createInMemoryCrm } from "../../crm/adapters/memory/in-memory-crm.ts";
 import { createGenerateStructured } from "../../models/application/generate-structured.ts";
 import { createScriptedModelProvider } from "../../models/testing/scripted-model-provider.ts";
-import type { StepRunner } from "../../runs/application/workflow-definition.ts";
+import { createInMemoryLeadReplyRepository } from "../../replies/adapters/in-memory/in-memory-lead-reply-repository.ts";
+import { createReplyTracking } from "../../replies/application/track-replies.ts";
 import { permanentFailure } from "../../runs/domain/step-failure.ts";
-import type {
-  PostedMessage,
-  TeamChat,
-  TeamMessage,
-} from "../../team-chat/application/team-chat.ts";
+import { createRecordingStepRunner } from "../../runs/testing/recording-step-runner.ts";
+import { createRecordingTeamChat } from "../../team-chat/testing/recording-team-chat.ts";
 import { haldenSalesTeam } from "../adapters/static/halden-sales-team.ts";
 import { haldenServiceAreas } from "../adapters/static/halden-service-areas.ts";
 import { createEnrichLead, leadEnrichmentHandlers } from "../domain/enrich-lead.ts";
@@ -17,31 +16,6 @@ import { weightedScoring } from "../domain/lead-scoring.ts";
 import { createDraftReply } from "./draft-reply.ts";
 import { createLeadFollowUpWorkflow, type LeadSubmission } from "./lead-follow-up-workflow.ts";
 import { createReadEnquiry } from "./read-enquiry.ts";
-
-// Runs each step straight away and keeps its output, like the run log does.
-function createRecordingSteps() {
-  const outputs = new Map<string, unknown>();
-  const steps: StepRunner = {
-    async run(name, action) {
-      const output = await action(`run-1:${name}`);
-      outputs.set(name, output);
-      return output;
-    },
-  };
-  return { steps, outputs };
-}
-
-function createRecordingChat() {
-  const posts: Array<{ destination: string; message: TeamMessage }> = [];
-  const chat: TeamChat = {
-    name: "recording",
-    async post(destination, message): Promise<PostedMessage> {
-      posts.push({ destination, message });
-      return { channel: destination, messageId: `message-${posts.length}` };
-    },
-  };
-  return { chat, posts };
-}
 
 const draftAnswer = JSON.stringify({
   subject: null,
@@ -52,7 +26,8 @@ function workflowAnswering(...answers: Array<string | Error>) {
   const provider = createScriptedModelProvider(answers);
   const generateStructured = createGenerateStructured(provider);
   const crm = createInMemoryCrm();
-  const { chat, posts } = createRecordingChat();
+  const { chat, posts } = createRecordingTeamChat();
+  const replyRepository = createInMemoryLeadReplyRepository();
   const workflow = createLeadFollowUpWorkflow({
     readEnquiry: createReadEnquiry(generateStructured),
     enrichLead: createEnrichLead(leadEnrichmentHandlers(haldenServiceAreas)),
@@ -62,8 +37,13 @@ function workflowAnswering(...answers: Array<string | Error>) {
     draftReply: createDraftReply(generateStructured),
     crm,
     teamChat: chat,
+    replies: createReplyTracking({
+      repository: replyRepository,
+      clock: createFixedClock(new Date("2026-12-07T08:00:00.000Z")),
+      escalationMinutes: 120,
+    }),
   });
-  return { workflow, provider, crm, posts };
+  return { workflow, provider, crm, posts, replyRepository };
 }
 
 const stormEnquiry = {
@@ -85,7 +65,7 @@ const submission: LeadSubmission = {
 describe("lead follow-up workflow", () => {
   it("runs every step in order, recording each one", async () => {
     const { workflow } = workflowAnswering(JSON.stringify(stormEnquiry), draftAnswer);
-    const { steps, outputs } = createRecordingSteps();
+    const { steps, outputs } = createRecordingStepRunner();
 
     await workflow.execute(workflow.parseInput(submission), steps);
 
@@ -95,9 +75,11 @@ describe("lead follow-up workflow", () => {
       "score",
       "route",
       "draft-reply",
+      "record-reply",
       "create-contact",
       "create-deal",
       "notify-rep",
+      "remember-alert",
     ]);
     expect(outputs.get("read-enquiry")).toMatchObject({ model: "scripted-model", attempts: 1 });
     expect(outputs.get("enrich")).toMatchObject({
@@ -116,7 +98,7 @@ describe("lead follow-up workflow", () => {
 
   it("records the lead in the CRM with the step's key and tells the rep in the leads channel", async () => {
     const { workflow, crm, posts } = workflowAnswering(JSON.stringify(stormEnquiry), draftAnswer);
-    const { steps } = createRecordingSteps();
+    const { steps } = createRecordingStepRunner();
 
     await workflow.execute(workflow.parseInput(submission), steps);
 
@@ -151,9 +133,38 @@ describe("lead follow-up workflow", () => {
     ]);
   });
 
+  it("saves the reply under the run id, offers its buttons and remembers the alert", async () => {
+    const { workflow, posts, replyRepository } = workflowAnswering(
+      JSON.stringify(stormEnquiry),
+      draftAnswer,
+    );
+    const { steps } = createRecordingStepRunner("run-5");
+
+    await workflow.execute(workflow.parseInput(submission), steps);
+
+    const alert = posts[0]?.message;
+    expect(alert?.actions).toEqual([
+      {
+        kind: "link",
+        label: "Open in WhatsApp",
+        url: expect.stringMatching(/^https:\/\/wa\.me\/254712000431\?text=Hello%20Achieng/),
+      },
+      { kind: "button", actionId: "mark-reply-sent", label: "Mark as sent", value: "run-5" },
+    ]);
+    expect(await replyRepository.find("run-5")).toMatchObject({
+      repId: "collins-odhiambo",
+      repName: "Collins Odhiambo",
+      channel: "text_message",
+      recipient: { name: "Achieng Otieno", email: null, phone: "+254712000431" },
+      status: "awaiting",
+      escalationDueAt: new Date("2026-12-07T10:00:00.000Z"),
+      alert: { channel: "leads", messageId: "message-1", content: alert },
+    });
+  });
+
   it("prefers the fields typed into the form over what the model read", async () => {
     const { workflow } = workflowAnswering(JSON.stringify(stormEnquiry), draftAnswer);
-    const { steps, outputs } = createRecordingSteps();
+    const { steps, outputs } = createRecordingStepRunner();
 
     await workflow.execute(
       workflow.parseInput({ ...submission, phone: "+254 722 000 156", area: "Lavington" }),
@@ -170,7 +181,7 @@ describe("lead follow-up workflow", () => {
     const { workflow, crm, posts } = workflowAnswering(
       JSON.stringify({ ...stormEnquiry, phone: null, email: null }),
     );
-    const { steps, outputs } = createRecordingSteps();
+    const { steps, outputs } = createRecordingStepRunner();
 
     await workflow.execute(
       workflow.parseInput({ ...submission, message: "Need a roof quote" }),
@@ -188,7 +199,7 @@ describe("lead follow-up workflow", () => {
 
   it("lets a model failure fail the step so the run log can retry or dead-letter it", async () => {
     const { workflow } = workflowAnswering(permanentFailure("model did not answer"));
-    const { steps, outputs } = createRecordingSteps();
+    const { steps, outputs } = createRecordingStepRunner();
 
     await expect(workflow.execute(workflow.parseInput(submission), steps)).rejects.toThrow(
       "model did not answer",

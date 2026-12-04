@@ -1,4 +1,5 @@
 import type { Crm } from "../modules/crm/application/crm.ts";
+import type { EmailSender } from "../modules/email/application/email-sender.ts";
 import { haldenSalesTeam } from "../modules/leads/adapters/static/halden-sales-team.ts";
 import { haldenServiceAreas } from "../modules/leads/adapters/static/halden-service-areas.ts";
 import { createDraftReply } from "../modules/leads/application/draft-reply.ts";
@@ -6,8 +7,13 @@ import { createLeadFollowUpWorkflow } from "../modules/leads/application/lead-fo
 import { createReadEnquiry } from "../modules/leads/application/read-enquiry.ts";
 import { createEnrichLead, leadEnrichmentHandlers } from "../modules/leads/domain/enrich-lead.ts";
 import type { GenerateStructured } from "../modules/models/application/generate-structured.ts";
+import { createEscalateLeadReplyWorkflow } from "../modules/replies/application/escalate-lead-reply-workflow.ts";
+import type { LeadReplyRepository } from "../modules/replies/application/lead-reply-repository.ts";
+import { createSendLeadReplyWorkflow } from "../modules/replies/application/send-lead-reply-workflow.ts";
+import { createReplyTracking } from "../modules/replies/application/track-replies.ts";
 import type { WorkflowDefinition } from "../modules/runs/application/workflow-definition.ts";
 import type { TeamChat } from "../modules/team-chat/application/team-chat.ts";
+import type { Clock } from "../shared/clock.ts";
 import type { LeadStrategies } from "./lead-strategy-registry.ts";
 
 export interface WorkflowDependencies {
@@ -15,6 +21,10 @@ export interface WorkflowDependencies {
   readonly leadStrategies: LeadStrategies;
   readonly crm: Crm;
   readonly teamChat: TeamChat;
+  readonly emailSender: EmailSender;
+  readonly leadReplies: LeadReplyRepository;
+  readonly escalationMinutes: number;
+  readonly clock: Clock;
 }
 
 // The workflows the service runs. Each workflow module adds its definition
@@ -24,7 +34,15 @@ export function createWorkflowDefinitions({
   leadStrategies,
   crm,
   teamChat,
+  emailSender,
+  leadReplies,
+  escalationMinutes,
+  clock,
 }: WorkflowDependencies): WorkflowDefinition[] {
+  const salesLead = haldenSalesTeam.reps.find(({ id }) => id === haldenSalesTeam.leadRepId);
+  if (salesLead === undefined) {
+    throw new Error("The sales team has no member for its leadRepId");
+  }
   return [
     createLeadFollowUpWorkflow({
       readEnquiry: createReadEnquiry(generateStructured),
@@ -35,6 +53,14 @@ export function createWorkflowDefinitions({
       draftReply: createDraftReply(generateStructured),
       crm,
       teamChat,
+      replies: createReplyTracking({ repository: leadReplies, clock, escalationMinutes }),
+    }),
+    createSendLeadReplyWorkflow({ repository: leadReplies, emailSender, teamChat, clock }),
+    createEscalateLeadReplyWorkflow({
+      repository: leadReplies,
+      teamChat,
+      clock,
+      salesLead: { id: salesLead.id, name: salesLead.name },
     }),
   ];
 }

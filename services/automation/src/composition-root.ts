@@ -1,5 +1,6 @@
 import Fastify, { type FastifyInstance } from "fastify";
 import { createCrm } from "./composition/crm-registry.ts";
+import { createEmailSender } from "./composition/email-sender-registry.ts";
 import { selectLeadStrategies } from "./composition/lead-strategy-registry.ts";
 import { createModelProvider } from "./composition/model-provider-registry.ts";
 import { createRunStore } from "./composition/run-store-registry.ts";
@@ -10,6 +11,9 @@ import { registerHealthRoutes } from "./modules/health/api/health-routes.ts";
 import { createCheckHealth } from "./modules/health/application/check-health.ts";
 import { createGenerateStructured } from "./modules/models/application/generate-structured.ts";
 import type { ModelProvider } from "./modules/models/application/model-provider.ts";
+import { createIntervalSweeper } from "./modules/replies/adapters/in-process/interval-sweeper.ts";
+import { createHandleReplyInteraction } from "./modules/replies/application/handle-reply-interaction.ts";
+import { createSweepDueReplies } from "./modules/replies/application/sweep-due-replies.ts";
 import { createInProcessRunScheduler } from "./modules/runs/adapters/in-process/in-process-run-scheduler.ts";
 import { createLoggingFailureAlert } from "./modules/runs/adapters/logging/logging-failure-alert.ts";
 import { createAcceptRun } from "./modules/runs/application/accept-run.ts";
@@ -17,6 +21,7 @@ import { createExecuteRun } from "./modules/runs/application/execute-run.ts";
 import type { WorkflowDefinition } from "./modules/runs/application/workflow-definition.ts";
 import { createWorkflowRegistry } from "./modules/runs/application/workflow-registry.ts";
 import { defaultRetryPolicy } from "./modules/runs/domain/retry-policy.ts";
+import { registerSlackInteractionRoutes } from "./modules/team-chat/adapters/slack/slack-interaction-routes.ts";
 import { registerWebhookRoutes } from "./modules/webhooks/api/webhook-routes.ts";
 import { createSystemClock } from "./shared/clock.ts";
 import { createMathRandomFraction } from "./shared/random-fraction.ts";
@@ -27,6 +32,8 @@ export interface AutomationServiceOptions {
   readonly workflows?: readonly WorkflowDefinition[];
   // Replaces the configured model. Tests use it to give scripted answers.
   readonly modelProvider?: ModelProvider;
+  // Replaces the global fetch for vendor calls. Tests use it to fake vendors.
+  readonly fetch?: typeof fetch;
 }
 
 // The only place where clients and adapters are created. Everything else
@@ -36,17 +43,23 @@ export function buildAutomationService(
   options: AutomationServiceOptions = {},
 ): FastifyInstance {
   const server = Fastify({ logger: { level: configuration.logLevel } });
+  const fetch = options.fetch ?? globalThis.fetch;
   const clock = createSystemClock();
   const runStore = createRunStore(configuration.runStore, { logger: server.log });
   const modelProvider =
     options.modelProvider ?? createModelProvider(configuration.model, { fetch });
+  const teamChat = createTeamChat(configuration.teamChat, { fetch, logger: server.log });
   const workflows = createWorkflowRegistry(
     options.workflows ??
       createWorkflowDefinitions({
         generateStructured: createGenerateStructured(modelProvider),
         leadStrategies: selectLeadStrategies(configuration.leads),
         crm: createCrm(configuration.crm, { fetch }),
-        teamChat: createTeamChat(configuration.teamChat, { fetch, logger: server.log }),
+        teamChat,
+        emailSender: createEmailSender(configuration.email, { fetch, logger: server.log }),
+        leadReplies: runStore.leadReplies,
+        escalationMinutes: configuration.replies.escalationMinutes,
+        clock,
       }),
   );
 
@@ -70,8 +83,20 @@ export function buildAutomationService(
     clock,
   });
 
+  const escalationSweeper = createIntervalSweeper(
+    createSweepDueReplies({ repository: runStore.leadReplies, acceptRun, clock }),
+    {
+      intervalMilliseconds: configuration.replies.escalationCheckMilliseconds,
+      onError: (error) => server.log.error({ err: error }, "escalation check failed"),
+    },
+  );
+
+  server.addHook("onReady", async () => {
+    escalationSweeper.start();
+  });
   // Runs in progress finish before the database connection closes.
   server.addHook("onClose", async () => {
+    await escalationSweeper.stop();
     await scheduler.drain();
     await runStore.close();
   });
@@ -82,6 +107,17 @@ export function buildAutomationService(
     signingSecret: configuration.webhooks.signingSecret,
     clock,
   });
+  if (configuration.teamChat.adapter === "slack") {
+    registerSlackInteractionRoutes(server, {
+      signingSecret: configuration.teamChat.signingSecret,
+      clock,
+      handle: createHandleReplyInteraction({
+        acceptRun,
+        repository: runStore.leadReplies,
+        teamChat,
+      }),
+    });
+  }
 
   return server;
 }

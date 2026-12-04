@@ -1,5 +1,7 @@
 import { z } from "zod";
 import type { Crm } from "../../crm/application/crm.ts";
+import { replyActions } from "../../replies/application/reply-actions.ts";
+import type { ReplyTracking } from "../../replies/application/track-replies.ts";
 import type { StepRunner, WorkflowDefinition } from "../../runs/application/workflow-definition.ts";
 import type { TeamChat } from "../../team-chat/application/team-chat.ts";
 import type { EnrichmentOutcome } from "../domain/enrich-lead.ts";
@@ -34,6 +36,7 @@ export interface LeadFollowUpDependencies {
   readonly draftReply: DraftReply;
   readonly crm: Crm;
   readonly teamChat: TeamChat;
+  readonly replies: ReplyTracking;
 }
 
 export function createLeadFollowUpWorkflow(
@@ -61,6 +64,7 @@ async function followUp(
     draftReply,
     crm,
     teamChat,
+    replies,
   }: LeadFollowUpDependencies,
 ): Promise<void> {
   const enquiry = await steps.run("read-enquiry", async () => {
@@ -78,6 +82,18 @@ async function followUp(
   const assignment = await steps.run("route", async () => routing.route(lead, team));
   const draft = await steps.run("draft-reply", () =>
     draftReply({ lead, repName: assignment.repName }),
+  );
+  // One reply per lead, keyed by this run, so the buttons and the escalation
+  // can find it.
+  const reply = {
+    id: steps.runId,
+    channel: draft.channel,
+    recipient: { name: lead.name, email: lead.email, phone: lead.phone },
+    subject: draft.subject,
+    body: draft.body,
+  };
+  await steps.run("record-reply", () =>
+    replies.record({ ...reply, repId: assignment.repId, repName: assignment.repName }),
   );
 
   const contact = await steps.run("create-contact", () =>
@@ -100,8 +116,13 @@ async function followUp(
     }),
   );
 
-  await steps.run("notify-rep", () =>
-    teamChat.post("leads", buildLeadAlert({ lead, score, assignment, draft, dealUrl: deal.url })),
+  const alert = {
+    ...buildLeadAlert({ lead, score, assignment, draft, dealUrl: deal.url }),
+    actions: replyActions(reply),
+  };
+  const posted = await steps.run("notify-rep", () => teamChat.post("leads", alert));
+  await steps.run("remember-alert", () =>
+    replies.rememberAlert(reply.id, { ...posted, content: alert }),
   );
 }
 

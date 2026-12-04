@@ -1,6 +1,6 @@
 // Where a message goes, by purpose. Each adapter maps these to its own
 // channels in configuration.
-export const teamChatDestinations = ["leads", "marketing"] as const;
+export const teamChatDestinations = ["leads", "marketing", "support"] as const;
 
 export type TeamChatDestination = (typeof teamChatDestinations)[number];
 

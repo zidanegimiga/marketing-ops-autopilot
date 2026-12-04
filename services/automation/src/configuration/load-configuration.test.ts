@@ -390,7 +390,7 @@ describe("integrations", () => {
     expect(teamChat).toEqual({
       adapter: "slack",
       botToken: "xoxb-test-token",
-      channels: { leads: "C0LEADS", marketing: "C0LEADS" },
+      channels: { leads: "C0LEADS", marketing: "C0LEADS", support: "C0LEADS" },
       signingSecret: "test-slack-signing-secret",
       userIds: { "collins-odhiambo": "U0COLLINS" },
       timeoutMilliseconds: 15_000,
@@ -447,7 +447,7 @@ describe("integrations", () => {
     ).toThrow("GOOGLE_SHEETS_SPREADSHEET_ID");
   });
 
-  it("posts the weekly report to its own Slack channel when one is set", () => {
+  it("posts marketing and support messages to their own Slack channels when set", () => {
     const { teamChat } = loadConfiguration({
       ...required,
       RUN_STORE: "memory",
@@ -455,10 +455,13 @@ describe("integrations", () => {
       SLACK_BOT_TOKEN: "xoxb-test-token",
       SLACK_LEADS_CHANNEL: "C0LEADS",
       SLACK_MARKETING_CHANNEL: "C0MARKETING",
+      SLACK_SUPPORT_CHANNEL: "C0SUPPORT",
       SLACK_SIGNING_SECRET: "test-slack-signing-secret",
     });
 
-    expect(teamChat).toMatchObject({ channels: { leads: "C0LEADS", marketing: "C0MARKETING" } });
+    expect(teamChat).toMatchObject({
+      channels: { leads: "C0LEADS", marketing: "C0MARKETING", support: "C0SUPPORT" },
+    });
   });
 
   it.each([

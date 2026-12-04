@@ -4,7 +4,7 @@ import { createSlackTeamChat } from "./slack-team-chat.ts";
 
 const settings = {
   botToken: "xoxb-test-token",
-  channels: { leads: "C0LEADS", marketing: "C0MARKETING" },
+  channels: { leads: "C0LEADS", marketing: "C0MARKETING", support: "C0SUPPORT" },
   userIds: { collins: "U0COLLINS" },
   timeoutMilliseconds: 15_000,
 };

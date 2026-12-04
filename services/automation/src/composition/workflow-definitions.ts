@@ -1,5 +1,12 @@
+import type { ContentDraftRepository } from "../modules/content/application/content-draft-repository.ts";
+import { createDraftChannel } from "../modules/content/application/draft-channel.ts";
+import { createFindExamples } from "../modules/content/application/find-examples.ts";
+import { createRepurposeContentWorkflow } from "../modules/content/application/repurpose-content-workflow.ts";
+import { createReviewContentDraftWorkflow } from "../modules/content/application/review-content-draft-workflow.ts";
+import { allChannelBriefs } from "../modules/content/domain/channel-briefs.ts";
 import type { Crm } from "../modules/crm/application/crm.ts";
 import type { EmailSender } from "../modules/email/application/email-sender.ts";
+import type { KnowledgeBase } from "../modules/knowledge/application/knowledge-base.ts";
 import { haldenSalesTeam } from "../modules/leads/adapters/static/halden-sales-team.ts";
 import { haldenServiceAreas } from "../modules/leads/adapters/static/halden-service-areas.ts";
 import { createDraftReply } from "../modules/leads/application/draft-reply.ts";
@@ -32,6 +39,8 @@ export interface WorkflowDependencies {
   readonly marketingSources: readonly MarketingSource[];
   readonly reports: ReportRepository;
   readonly reportSheet: ReportSheet;
+  readonly knowledge: KnowledgeBase;
+  readonly contentDrafts: ContentDraftRepository;
   readonly timeZone: string;
   readonly clock: Clock;
 }
@@ -49,6 +58,8 @@ export function createWorkflowDefinitions({
   marketingSources,
   reports,
   reportSheet,
+  knowledge,
+  contentDrafts,
   timeZone,
   clock,
 }: WorkflowDependencies): WorkflowDefinition[] {
@@ -81,6 +92,21 @@ export function createWorkflowDefinitions({
       writeSummary: createWriteSummary(generateStructured),
       teamChat,
       sheet: reportSheet,
+      clock,
+      timeZone,
+    }),
+    createRepurposeContentWorkflow({
+      briefs: allChannelBriefs,
+      findExamples: createFindExamples(knowledge),
+      draftChannel: createDraftChannel(generateStructured),
+      drafts: contentDrafts,
+      teamChat,
+      clock,
+    }),
+    createReviewContentDraftWorkflow({
+      drafts: contentDrafts,
+      knowledge,
+      teamChat,
       clock,
       timeZone,
     }),

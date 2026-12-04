@@ -79,6 +79,18 @@ The database image includes pgvector. If your Postgres volume was created with t
 docker compose --file infra/docker-compose.yml --env-file .env exec postgres sh -c 'psql --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" --command "reindex database \"$POSTGRES_DB\""'
 ```
 
+## Content drafts
+
+A new blog post or transcript sent to the `repurpose-content` webhook becomes two LinkedIn posts, a newsletter section and an email, drafted with the closest past approved pieces as examples. Each draft is checked before anyone sees it (length, figures and links only from the source, no placeholders or hype); a draft that still fails after one more try is withheld and the review message says why. After `pnpm migrate`, with the knowledge base indexed and the service running:
+
+```bash
+pnpm send-webhook repurpose-content fixtures/blog-posts/sagging-ceiling-boards.json
+```
+
+The drafts are posted in a thread in the marketing channel (`SLACK_MARKETING_CHANNEL`, or the leads channel when it is not set) with **Approve**, **Edit** and **Reject**. The buttons use the same interactivity address as the lead replies, so the Slack app needs no change. An approved draft is added to the knowledge base, so it becomes an example for the next post. With `TEAM_CHAT=log` the drafts appear in the service log instead.
+
+`pnpm evaluate content-drafting` drafts from the three sample sources and reports what was withheld.
+
 ## HubSpot and Slack
 
 Without accounts, leads go to an in-memory CRM and Slack messages go to the service log. To use the real ones, fill in the HubSpot and Slack settings in `.env` (the comments there list the scopes each app needs), set `CRM=hubspot` and `TEAM_CHAT=slack`, then create the custom deal properties once:

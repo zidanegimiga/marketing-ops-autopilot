@@ -1,6 +1,7 @@
 import Fastify, { type FastifyInstance } from "fastify";
 import { createCrm } from "./composition/crm-registry.ts";
 import { createEmailSender } from "./composition/email-sender-registry.ts";
+import { createEmbedder } from "./composition/embedder-registry.ts";
 import { selectLeadStrategies } from "./composition/lead-strategy-registry.ts";
 import { createMarketingSources } from "./composition/marketing-source-registry.ts";
 import { createModelProvider } from "./composition/model-provider-registry.ts";
@@ -10,12 +11,21 @@ import { createTeamChat } from "./composition/team-chat-registry.ts";
 import { createWorkflowDefinitions } from "./composition/workflow-definitions.ts";
 import type { Configuration } from "./configuration/configuration-schema.ts";
 import { registerConsoleRoutes } from "./modules/console/api/console-routes.ts";
+import {
+  contentInteractionIds,
+  createHandleContentInteraction,
+} from "./modules/content/application/handle-content-interaction.ts";
 import { registerHealthRoutes } from "./modules/health/api/health-routes.ts";
 import { createCheckHealth } from "./modules/health/application/check-health.ts";
+import { createKnowledgeBase } from "./modules/knowledge/application/knowledge-base.ts";
+import type { Embedder } from "./modules/models/application/embedder.ts";
 import { createGenerateStructured } from "./modules/models/application/generate-structured.ts";
 import type { ModelProvider } from "./modules/models/application/model-provider.ts";
 import { createIntervalSweeper } from "./modules/replies/adapters/in-process/interval-sweeper.ts";
-import { createHandleReplyInteraction } from "./modules/replies/application/handle-reply-interaction.ts";
+import {
+  createHandleReplyInteraction,
+  replyInteractionIds,
+} from "./modules/replies/application/handle-reply-interaction.ts";
 import { createSweepDueReplies } from "./modules/replies/application/sweep-due-replies.ts";
 import { createInProcessRunScheduler } from "./modules/runs/adapters/in-process/in-process-run-scheduler.ts";
 import { createLoggingFailureAlert } from "./modules/runs/adapters/logging/logging-failure-alert.ts";
@@ -27,6 +37,7 @@ import type { WorkflowDefinition } from "./modules/runs/application/workflow-def
 import { createWorkflowRegistry } from "./modules/runs/application/workflow-registry.ts";
 import { defaultRetryPolicy } from "./modules/runs/domain/retry-policy.ts";
 import { registerSlackInteractionRoutes } from "./modules/team-chat/adapters/slack/slack-interaction-routes.ts";
+import { createInteractionChain } from "./modules/team-chat/application/interaction-chain.ts";
 import { registerWebhookRoutes } from "./modules/webhooks/api/webhook-routes.ts";
 import { createSystemClock } from "./shared/clock.ts";
 import { createMathRandomFraction } from "./shared/random-fraction.ts";
@@ -37,6 +48,8 @@ export interface AutomationServiceOptions {
   readonly workflows?: readonly WorkflowDefinition[];
   // Replaces the configured model. Tests use it to give scripted answers.
   readonly modelProvider?: ModelProvider;
+  // Replaces the configured embedder. Tests use it to embed without a model.
+  readonly embedder?: Embedder;
   // Replaces the global fetch for vendor calls. Tests use it to fake vendors.
   readonly fetch?: typeof fetch;
   // Replaces the configured store. Tests use it to start from stored runs.
@@ -56,6 +69,11 @@ export function buildAutomationService(
     options.runStore ?? createRunStore(configuration.runStore, { logger: server.log });
   const modelProvider =
     options.modelProvider ?? createModelProvider(configuration.model, { fetch });
+  const knowledge = createKnowledgeBase({
+    repository: runStore.knowledge,
+    embedder: options.embedder ?? createEmbedder(configuration.embeddings, { fetch }),
+    clock,
+  });
   const teamChat = createTeamChat(configuration.teamChat, { fetch, logger: server.log });
   const workflows = createWorkflowRegistry(
     options.workflows ??
@@ -70,6 +88,8 @@ export function buildAutomationService(
         marketingSources: createMarketingSources(configuration.reporting.marketingData),
         reports: runStore.reports,
         reportSheet: createReportSheet(configuration.reporting.sheet, { fetch, clock }),
+        knowledge,
+        contentDrafts: runStore.contentDrafts,
         timeZone: configuration.reporting.timeZone,
         clock,
       }),
@@ -153,11 +173,24 @@ export function buildAutomationService(
     registerSlackInteractionRoutes(server, {
       signingSecret: configuration.teamChat.signingSecret,
       clock,
-      handle: createHandleReplyInteraction({
-        acceptRun,
-        repository: runStore.leadReplies,
-        teamChat,
-      }),
+      handle: createInteractionChain([
+        {
+          ids: replyInteractionIds,
+          handle: createHandleReplyInteraction({
+            acceptRun,
+            repository: runStore.leadReplies,
+            teamChat,
+          }),
+        },
+        {
+          ids: contentInteractionIds,
+          handle: createHandleContentInteraction({
+            acceptRun,
+            drafts: runStore.contentDrafts,
+            teamChat,
+          }),
+        },
+      ]),
     });
   }
 

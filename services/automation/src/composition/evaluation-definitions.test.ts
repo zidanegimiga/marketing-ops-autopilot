@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { readEvaluationFixtures } from "../modules/evaluations/adapters/files/read-evaluation-fixtures.ts";
+import { createHashingEmbedder } from "../modules/models/adapters/hashing/hashing-embedder.ts";
 import { createGenerateStructured } from "../modules/models/application/generate-structured.ts";
 import { createScriptedModelProvider } from "../modules/models/testing/scripted-model-provider.ts";
 import { createEvaluationDefinitions } from "./evaluation-definitions.ts";
@@ -11,14 +12,17 @@ const fixturesDirectory = fileURLToPath(
 
 const definitions = createEvaluationDefinitions({
   generateStructured: createGenerateStructured(createScriptedModelProvider([])),
+  embedder: createHashingEmbedder(),
+  approvedPosts: [],
 });
 
 describe("evaluation definitions", () => {
-  it("registers contact extraction, reply drafting and the report summary", () => {
+  it("registers every evaluation", () => {
     expect([...definitions.keys()]).toEqual([
       "contact-extraction",
       "reply-drafting",
       "report-summary",
+      "knowledge-retrieval",
     ]);
   });
 

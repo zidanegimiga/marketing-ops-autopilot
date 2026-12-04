@@ -1,0 +1,166 @@
+{
+  "evaluation": "knowledge-retrieval",
+  "threshold": 0.8,
+  "cases": [
+    {
+      "id": "before-the-downpours",
+      "input": "What should a homeowner sort out on the house before the heavy March downpours?",
+      "checks": [
+        {
+          "field": "top",
+          "matches": "(^| )long-rains-gutter-check( |$)"
+        }
+      ]
+    },
+    {
+      "id": "roof-blown-off",
+      "input": "A strong wind ripped part of my roof away last night, what now?",
+      "checks": [
+        {
+          "field": "top",
+          "matches": "(^| )storm-damage-first-steps( |$)"
+        }
+      ]
+    },
+    {
+      "id": "brown-patches",
+      "input": "My old corrugated roof has brown flaky patches and feels thin in places",
+      "checks": [
+        {
+          "field": "top",
+          "matches": "(^| )mabati-rust-treatment( |$)"
+        }
+      ]
+    },
+    {
+      "id": "bedroom-like-an-oven",
+      "input": "The bedroom upstairs is like an oven every afternoon",
+      "checks": [
+        {
+          "field": "top",
+          "matches": "(^| )hot-rooms-under-iron-sheets( |$)"
+        }
+      ]
+    },
+    {
+      "id": "loud-rainfall",
+      "input": "Rainfall on our metal roof is so loud we cannot hear the television",
+      "checks": [
+        {
+          "field": "top",
+          "matches": "(^| )quieter-rain-on-metal-roofs( |$)"
+        }
+      ]
+    },
+    {
+      "id": "photovoltaic",
+      "input": "We want to put photovoltaic panels on top of the house",
+      "checks": [
+        {
+          "field": "top",
+          "matches": "(^| )solar-ready-roof-check( |$)"
+        }
+      ]
+    },
+    {
+      "id": "insurer-payout",
+      "input": "How do I get the insurer to pay for the storm repairs?",
+      "checks": [
+        {
+          "field": "top",
+          "matches": "(^| )insurance-claim-photos( |$)"
+        }
+      ]
+    },
+    {
+      "id": "godown-roof",
+      "input": "Our godown needs a new roof but we cannot stop trading for weeks",
+      "checks": [
+        {
+          "field": "top",
+          "matches": "(^| )warehouse-reroof-without-shutdown( |$)"
+        }
+      ]
+    },
+    {
+      "id": "terrace-puddles",
+      "input": "Water sits in puddles on the concrete terrace on top of our apartment block",
+      "checks": [
+        {
+          "field": "top",
+          "matches": "(^| )flat-roof-waterproofing( |$)"
+        }
+      ]
+    },
+    {
+      "id": "ice-balls",
+      "input": "Ice balls fell during the storm and left marks all over the roof",
+      "checks": [
+        {
+          "field": "top",
+          "matches": "(^| )hail-damage-inspection( |$)"
+        }
+      ]
+    },
+    {
+      "id": "leaves-clogging",
+      "input": "Leaves from the big trees in our compound keep clogging the channels along the roof edge",
+      "checks": [
+        {
+          "field": "top",
+          "matches": "(^| )gutter-guards-under-trees( |$)"
+        }
+      ]
+    },
+    {
+      "id": "falls-from-height",
+      "input": "Who keeps workers from falling when they are up on a roof?",
+      "checks": [
+        {
+          "field": "top",
+          "matches": "(^| )working-at-height-safely( |$)"
+        }
+      ]
+    },
+    {
+      "id": "which-material",
+      "input": "Should we pick stone-coated steel tiles or corrugated sheets for the new house?",
+      "checks": [
+        {
+          "field": "top",
+          "matches": "(^| )stone-coated-tiles-vs-sheets( |$)"
+        }
+      ]
+    },
+    {
+      "id": "crumbling-timber",
+      "input": "The wooden boards along the edge of the roof are crumbling and there are insects",
+      "checks": [
+        {
+          "field": "top",
+          "matches": "(^| )fascia-boards-termites( |$)"
+        }
+      ]
+    },
+    {
+      "id": "skylight-savings",
+      "input": "How can we use less electricity for lights in our storage building during the day?",
+      "checks": [
+        {
+          "field": "top",
+          "matches": "(^| )translucent-sheets-commercial( |$)"
+        }
+      ]
+    },
+    {
+      "id": "leak-every-season",
+      "input": "The same corner leaks every rainy season where two roof slopes meet",
+      "checks": [
+        {
+          "field": "top",
+          "matches": "(^| )valley-leak-fix( |$)"
+        }
+      ]
+    }
+  ]
+}

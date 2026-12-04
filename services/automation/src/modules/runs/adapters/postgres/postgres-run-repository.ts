@@ -172,6 +172,17 @@ export function createPostgresRunRepository(database: Queryable): RunRepository 
       return result.rows.map(toRun);
     },
 
+    async deadLetterRunningRuns(reason, finishedAt) {
+      const result = await database.query<RunRow>(
+        `update runs set status = 'dead_lettered', failed_step = null, failure_reason = $1,
+           finished_at = $2
+         where status = 'running'
+         returning ${runColumns}`,
+        [reason, finishedAt],
+      );
+      return result.rows.map(toRun);
+    },
+
     async listRuns({ status, workflow, limit, before }) {
       if (before !== undefined && !uuidPattern.test(before.id)) {
         return { runs: [], next: null };

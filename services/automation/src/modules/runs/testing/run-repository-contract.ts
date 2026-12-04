@@ -265,6 +265,25 @@ export function describeRunRepositoryContract(
         await expect(repository.reopenDeadLetter(runningRunId)).resolves.toBeUndefined();
       });
 
+      it("moves only running runs to the dead-letter list, all at once", async () => {
+        const firstRunning = await startNewRun();
+        const secondRunning = await startNewRun({ triggerKey: "form-submission-42" });
+        const finished = await startNewRun({ triggerKey: "form-submission-43" });
+        await repository.markSucceeded(finished, 12, finishedAt);
+
+        const moved = await repository.deadLetterRunningRuns("The service stopped", finishedAt);
+
+        expect(moved.map((run) => run.id).sort()).toEqual([firstRunning, secondRunning].sort());
+        expect(moved[0]).toMatchObject({
+          status: "dead_lettered",
+          failedStep: null,
+          failureReason: "The service stopped",
+          finishedAt,
+        });
+        await expect(repository.findRun(finished)).resolves.toMatchObject({ status: "succeeded" });
+        await expect(repository.deadLetterRunningRuns("again", finishedAt)).resolves.toEqual([]);
+      });
+
       it.each([unknownRunId, "run-404"])(
         "refuses to change a run it does not hold: '%s'",
         async (runId) => {

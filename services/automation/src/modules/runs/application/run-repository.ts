@@ -85,6 +85,9 @@ export interface RunRepository {
   // only one reopens it.
   reopenDeadLetter(runId: string): Promise<Run | undefined>;
   listDeadLetters(): Promise<readonly Run[]>;
+  // Moves every run still marked running to the dead-letter list and answers
+  // the moved runs. Called at startup, when no run can be in progress.
+  deadLetterRunningRuns(reason: string, finishedAt: Date): Promise<readonly Run[]>;
   listRuns(query: RunListQuery): Promise<RunPage>;
   // In the order the steps first ran. Empty for a run with no steps or no run.
   listSteps(runId: string): Promise<readonly StepRecord[]>;

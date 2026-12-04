@@ -127,6 +127,24 @@ export function createInMemoryRunRepository(
         .sort((first, second) => second.startedAt.getTime() - first.startedAt.getTime());
     },
 
+    async deadLetterRunningRuns(reason, finishedAt) {
+      const moved: Run[] = [];
+      for (const run of runsById.values()) {
+        if (run.status === "running") {
+          const deadLettered: Run = {
+            ...run,
+            status: "dead_lettered",
+            failedStep: null,
+            failureReason: reason,
+            finishedAt,
+          };
+          runsById.set(run.id, deadLettered);
+          moved.push(deadLettered);
+        }
+      }
+      return moved;
+    },
+
     async listRuns({ status, workflow, limit, before }) {
       const matching = [...runsById.values()]
         .filter((run) => status === undefined || run.status === status)

@@ -1,3 +1,6 @@
+import { createContentDraftingEvaluation } from "../modules/content/application/content-drafting-evaluation.ts";
+import { createDraftChannel } from "../modules/content/application/draft-channel.ts";
+import { allChannelBriefs } from "../modules/content/domain/channel-briefs.ts";
 import type { EvaluationDefinition } from "../modules/evaluations/application/evaluation-definition.ts";
 import { createInMemoryKnowledgeRepository } from "../modules/knowledge/adapters/in-memory/in-memory-knowledge-repository.ts";
 import { createKnowledgeBase } from "../modules/knowledge/application/knowledge-base.ts";
@@ -17,7 +20,8 @@ import { createSystemClock } from "../shared/clock.ts";
 export interface EvaluationDependencies {
   readonly generateStructured: GenerateStructured;
   readonly embedder: Embedder;
-  // Indexed into a knowledge base in memory, so retrieval needs no database.
+  // Indexed into knowledge bases in memory, so retrieval and the drafting
+  // examples need no database.
   readonly approvedPosts: readonly KnowledgeDocument[];
 }
 
@@ -41,6 +45,16 @@ export function createEvaluationDefinitions({
       approvedPosts,
       embedder.model,
     ),
+    createContentDraftingEvaluation({
+      knowledge: createKnowledgeBase({
+        repository: createInMemoryKnowledgeRepository(),
+        embedder,
+        clock: createSystemClock(),
+      }),
+      approvedPosts,
+      briefs: allChannelBriefs,
+      draftChannel: createDraftChannel(generateStructured),
+    }),
   ];
   return new Map(definitions.map((definition) => [definition.name, definition]));
 }

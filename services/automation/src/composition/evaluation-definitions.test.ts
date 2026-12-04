@@ -23,6 +23,7 @@ describe("evaluation definitions", () => {
       "reply-drafting",
       "report-summary",
       "knowledge-retrieval",
+      "content-drafting",
     ]);
   });
 

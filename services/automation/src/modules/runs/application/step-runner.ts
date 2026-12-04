@@ -16,6 +16,7 @@ export interface StepRunnerDependencies {
 
 export function createStepRunner(runId: string, dependencies: StepRunnerDependencies): StepRunner {
   return {
+    runId,
     async run<Output>(stepName: string, action: (idempotencyKey: string) => Promise<Output>) {
       const completedStep = await dependencies.repository.findSucceededStep(runId, stepName);
       if (completedStep !== undefined) {

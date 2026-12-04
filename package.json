@@ -14,6 +14,8 @@
     "test:integration": "pnpm --filter @autopilot/automation test:integration",
     "check": "biome check . && pnpm typecheck && vitest run",
     "dev:automation": "pnpm --filter @autopilot/automation dev",
+    "dev:console": "pnpm --filter @autopilot/console dev",
+    "build:console": "pnpm --filter @autopilot/console build",
     "migrate": "pnpm --filter @autopilot/automation migrate",
     "send-webhook": "pnpm --filter @autopilot/automation send-webhook",
     "evaluate": "pnpm --filter @autopilot/automation evaluate",

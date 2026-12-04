@@ -32,8 +32,11 @@ function buildWithScriptedModel(answers: string[]) {
 }
 
 describe("lead follow-up in the assembled service", () => {
-  it("accepts a signed lead and reads it with the configured model", async () => {
-    const { service, modelProvider } = buildWithScriptedModel([JSON.stringify(enquiry)]);
+  it("accepts a signed lead and runs it through the model, the CRM and team chat", async () => {
+    const { service, modelProvider } = buildWithScriptedModel([
+      JSON.stringify(enquiry),
+      JSON.stringify({ subject: null, body: "Hello Achieng, Collins will call you today." }),
+    ]);
 
     const response = await service.inject(
       signedWebhookRequest({
@@ -46,7 +49,7 @@ describe("lead follow-up in the assembled service", () => {
     await service.close();
 
     expect(response.statusCode).toBe(202);
-    expect(modelProvider.requests).toHaveLength(1);
+    expect(modelProvider.requests).toHaveLength(2);
     expect(modelProvider.requests[0]?.messages.at(-1)?.content).toBe("Storm damage in South B");
   });
 

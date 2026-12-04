@@ -1,9 +1,13 @@
 import { z } from "zod";
+import type { Crm } from "../../crm/application/crm.ts";
 import type { StepRunner, WorkflowDefinition } from "../../runs/application/workflow-definition.ts";
+import type { TeamChat } from "../../team-chat/application/team-chat.ts";
 import type { EnrichmentOutcome } from "../domain/enrich-lead.ts";
 import { type Lead, leadSources } from "../domain/lead.ts";
 import type { RoutingStrategy, SalesTeam } from "../domain/lead-routing.ts";
 import type { ScoringStrategy } from "../domain/lead-scoring.ts";
+import type { DraftReply } from "./draft-reply.ts";
+import { buildLeadAlert, dealTitle, describePlace } from "./lead-alert.ts";
 import type { Enquiry, ReadEnquiry } from "./read-enquiry.ts";
 
 const formField = z.string().trim().min(1).max(200).optional();
@@ -27,6 +31,9 @@ export interface LeadFollowUpDependencies {
   readonly scoring: ScoringStrategy;
   readonly routing: RoutingStrategy;
   readonly team: SalesTeam;
+  readonly draftReply: DraftReply;
+  readonly crm: Crm;
+  readonly teamChat: TeamChat;
 }
 
 export function createLeadFollowUpWorkflow(
@@ -34,8 +41,9 @@ export function createLeadFollowUpWorkflow(
 ): WorkflowDefinition<LeadSubmission> {
   return {
     name: "lead-follow-up",
-    // Reading the enquiry, looking up the area and choosing a rep by hand.
-    minutesSavedPerRun: 15,
+    // Reading the enquiry, choosing a rep, entering the lead in the CRM and
+    // writing the first reply by hand.
+    minutesSavedPerRun: 25,
     parseInput: (input) => leadSubmissionSchema.parse(input),
     execute: (submission, steps) => followUp(submission, steps, dependencies),
   };
@@ -44,7 +52,16 @@ export function createLeadFollowUpWorkflow(
 async function followUp(
   submission: LeadSubmission,
   steps: StepRunner,
-  { readEnquiry, enrichLead, scoring, routing, team }: LeadFollowUpDependencies,
+  {
+    readEnquiry,
+    enrichLead,
+    scoring,
+    routing,
+    team,
+    draftReply,
+    crm,
+    teamChat,
+  }: LeadFollowUpDependencies,
 ): Promise<void> {
   const enquiry = await steps.run("read-enquiry", async () => {
     const { value, model, attempts } = await readEnquiry(submission.message);
@@ -56,8 +73,36 @@ async function followUp(
     return;
   }
 
-  await steps.run("score", async () => scoring.score(enrichment.lead));
-  await steps.run("route", async () => routing.route(enrichment.lead, team));
+  const { lead } = enrichment;
+  const score = await steps.run("score", async () => scoring.score(lead));
+  const assignment = await steps.run("route", async () => routing.route(lead, team));
+  const draft = await steps.run("draft-reply", () =>
+    draftReply({ lead, repName: assignment.repName }),
+  );
+
+  const contact = await steps.run("create-contact", () =>
+    crm.findOrCreateContact({
+      name: lead.name,
+      email: lead.email,
+      phone: lead.phone,
+      area: lead.area === null ? lead.areaText : describePlace(lead),
+    }),
+  );
+  const deal = await steps.run("create-deal", (idempotencyKey) =>
+    crm.createDeal({
+      contactId: contact.contactId,
+      title: dealTitle(lead),
+      grade: score.grade,
+      score: score.points,
+      service: lead.service,
+      assignedRep: assignment.repName,
+      idempotencyKey,
+    }),
+  );
+
+  await steps.run("notify-rep", () =>
+    teamChat.post("leads", buildLeadAlert({ lead, score, assignment, draft, dealUrl: deal.url })),
+  );
 }
 
 // Fields typed into the form win over what the model read from the message.

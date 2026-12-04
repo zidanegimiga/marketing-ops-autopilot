@@ -1,7 +1,9 @@
 import Fastify, { type FastifyInstance } from "fastify";
+import { createCrm } from "./composition/crm-registry.ts";
 import { selectLeadStrategies } from "./composition/lead-strategy-registry.ts";
 import { createModelProvider } from "./composition/model-provider-registry.ts";
 import { createRunStore } from "./composition/run-store-registry.ts";
+import { createTeamChat } from "./composition/team-chat-registry.ts";
 import { createWorkflowDefinitions } from "./composition/workflow-definitions.ts";
 import type { Configuration } from "./configuration/configuration-schema.ts";
 import { registerHealthRoutes } from "./modules/health/api/health-routes.ts";
@@ -43,6 +45,8 @@ export function buildAutomationService(
       createWorkflowDefinitions({
         generateStructured: createGenerateStructured(modelProvider),
         leadStrategies: selectLeadStrategies(configuration.leads),
+        crm: createCrm(configuration.crm, { fetch }),
+        teamChat: createTeamChat(configuration.teamChat, { fetch, logger: server.log }),
       }),
   );
 

@@ -23,7 +23,8 @@
     "db:up": "docker compose --file infra/docker-compose.yml --env-file .env up --detach --wait",
     "db:down": "docker compose --file infra/docker-compose.yml --env-file .env down",
     "n8n:up": "docker compose --file infra/docker-compose.yml --env-file .env --profile n8n up --detach --wait n8n",
-    "n8n:down": "docker compose --file infra/docker-compose.yml --env-file .env --profile n8n stop n8n"
+    "n8n:down": "docker compose --file infra/docker-compose.yml --env-file .env --profile n8n stop n8n",
+    "send-form": "pnpm --filter @autopilot/automation send-form"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",

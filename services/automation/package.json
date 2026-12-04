@@ -7,6 +7,7 @@
     "start": "node --env-file-if-exists=../../.env src/main.ts",
     "migrate": "node --env-file-if-exists=../../.env src/migrate.ts",
     "send-webhook": "node --env-file-if-exists=../../.env src/tools/send-signed-webhook.ts",
+    "send-form": "node --env-file-if-exists=../../.env src/tools/send-website-form.ts",
     "evaluate": "node --env-file-if-exists=../../.env src/tools/run-evaluations.ts",
     "hubspot:setup": "node --env-file-if-exists=../../.env src/tools/hubspot-setup.ts",
     "typecheck": "tsc --noEmit",

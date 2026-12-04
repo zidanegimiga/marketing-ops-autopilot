@@ -1,0 +1,108 @@
+{
+  "id": "weeklyReportFlow",
+  "name": "Weekly report",
+  "nodes": [
+    {
+      "id": "every-monday",
+      "name": "Every Monday at 07:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 7,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "sign-for-the-service",
+      "name": "Sign for the service",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Asks the automation service for the weekly report. The body is empty: the\n// service reports the week that just ended. The event id is today's date, so\n// a schedule that fires twice on the same Monday starts one run.\n// Signed the way the service checks it: HMAC SHA-256 with\n// WEBHOOK_SIGNING_SECRET over \"<t>.<event id>.<body>\".\nconst crypto = require(\"crypto\");\n\nconst secret = $env.WEBHOOK_SIGNING_SECRET;\nif (!secret || secret.length < 32) {\n  throw new Error(\"WEBHOOK_SIGNING_SECRET must be set to at least 32 characters\");\n}\n\nconst eventId = `weekly-report-${$now.toFormat(\"yyyy-MM-dd\")}`;\nconst body = \"{}\";\nconst timestamp = Math.floor(Date.now() / 1000);\nconst signature = crypto\n  .createHmac(\"sha256\", secret)\n  .update(`${timestamp}.${eventId}.${body}`)\n  .digest(\"hex\");\n\nreturn [{ json: { eventId, body, signature: `t=${timestamp},v1=${signature}` } }];\n"
+      }
+    },
+    {
+      "id": "ask-for-the-report",
+      "name": "Ask the automation service for the report",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.AUTOMATION_SERVICE_URL }}/webhooks/weekly-report",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-autopilot-event-id",
+              "value": "={{ $json.eventId }}"
+            },
+            {
+              "name": "x-autopilot-signature",
+              "value": "={{ $json.signature }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "Every Monday at 07:00": {
+      "main": [
+        [
+          {
+            "node": "Sign for the service",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign for the service": {
+      "main": [
+        [
+          {
+            "node": "Ask the automation service for the report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

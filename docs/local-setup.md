@@ -140,14 +140,14 @@ It saves the table, writes the summary with the model, and posts the report to `
 
 ## n8n
 
-n8n receives the website form and hands each lead to the service. Fill in `FORM_SIGNING_SECRET` and `N8N_ENCRYPTION_KEY` in `.env` (each an `openssl rand -hex 32`), then, with the service running:
+n8n receives the website form and hands each lead to the service, and asks for the weekly report every Monday at 07:00 in `TIME_ZONE`. Fill in `FORM_SIGNING_SECRET` and `N8N_ENCRYPTION_KEY` in `.env` (each an `openssl rand -hex 32`), then, with the service running:
 
 ```bash
 pnpm n8n:up
 pnpm n8n:import
 ```
 
-Open http://localhost:5678 and create the owner account the first time. The Lead follow-up workflow is already published. To play the website and send a form through it:
+Open http://localhost:5678 and create the owner account the first time. The Lead follow-up and Weekly report workflows are already published. To play the website and send a form through it:
 
 ```bash
 pnpm send-form fixtures/website-form/storm-south-b.json

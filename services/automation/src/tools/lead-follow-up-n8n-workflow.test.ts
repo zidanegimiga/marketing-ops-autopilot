@@ -1,57 +1,37 @@
-import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { leadSubmissionSchema } from "../modules/leads/application/lead-follow-up-workflow.ts";
 import { verifyWebhookSignature } from "../modules/webhooks/domain/webhook-signature.ts";
+import {
+  findNode,
+  type Item,
+  readWorkflowFile,
+  runCodeNode as runWorkflowCode,
+} from "./testing/n8n-workflow-file.ts";
 import { prepareWebsiteFormRequest } from "./website-form-request.ts";
 
-// The n8n workflow is a file n8n exported. Its Code nodes are run here with
-// the same inputs n8n gives them, so the signatures they make and check are
-// tested against the service's own code.
-interface WorkflowNode {
-  readonly name: string;
-  readonly type: string;
-  readonly parameters: Record<string, unknown>;
-  readonly credentials?: unknown;
-}
-
-const workflow: { nodes: WorkflowNode[]; connections: Record<string, unknown> } = JSON.parse(
-  readFileSync(new URL("../../../../workflows/lead-follow-up.json", import.meta.url), "utf8"),
-);
+// The workflow file n8n exported. Its Code nodes run here with the inputs n8n
+// gives them, so the signatures they make and check are tested against the
+// service's own code.
+const workflow = readWorkflowFile("lead-follow-up.json");
 
 const formSecret = "test-form-secret-0123456789abcdef";
 const webhookSecret = "test-webhook-secret-0123456789abcdef";
 const now = new Date("2026-12-07T15:00:00.000Z");
 const environment = { FORM_SIGNING_SECRET: formSecret, WEBHOOK_SIGNING_SECRET: webhookSecret };
 
-type Item = { json: Record<string, unknown> };
-
-const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
-
-function node(name: string): WorkflowNode {
-  const found = workflow.nodes.find((candidate) => candidate.name === name);
-  if (found === undefined) {
-    throw new Error(`The workflow has no node named "${name}"`);
-  }
-  return found;
+function node(name: string) {
+  return findNode(workflow, name);
 }
 
-async function runCodeNode(
+function runCodeNode(
   name: string,
   input: Item,
   options: { env?: Record<string, string>; rawBody?: string } = {},
-): Promise<Item["json"]> {
-  const run = new AsyncFunction("$input", "$env", "require", String(node(name).parameters.jsCode));
-  const context = {
-    helpers: { getBinaryDataBuffer: async () => Buffer.from(options.rawBody ?? "") },
-  };
-  const output: Item[] = await run.call(
-    context,
-    { first: () => input },
-    options.env ?? environment,
-    createRequire(import.meta.url),
-  );
-  return output[0]?.json ?? {};
+) {
+  return runWorkflowCode(workflow, name, input, {
+    env: options.env ?? environment,
+    ...(options.rawBody === undefined ? {} : { rawBody: options.rawBody }),
+  });
 }
 
 // What the Webhook node hands on: the headers, the parsed body and, with the

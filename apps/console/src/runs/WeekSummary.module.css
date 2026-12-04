@@ -1,0 +1,61 @@
+.summary {
+  display: grid;
+  gap: var(--space-4);
+  min-height: 7rem;
+  padding: var(--space-5) var(--space-6);
+  border-bottom: 1px solid var(--rule);
+}
+
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin: 0;
+}
+
+.figures dt {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.figures dd {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-2xl);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.figures dd[data-alert="true"] {
+  color: var(--status-failed);
+}
+
+.figures dd button {
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+.workflows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.workflow {
+  margin-right: var(--space-2);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.since {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}

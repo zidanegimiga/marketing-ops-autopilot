@@ -29,5 +29,5 @@ Website forms, n8n and later vendors send events to the service over HTTP. Anyon
 ## Consequences
 
 - n8n signs requests with its Crypto node before calling the service. A small command in the repository signs and sends fixture payloads for testing and recording.
-- A run accepted just before a crash stays `running` and is not picked up again. The console will show it; a durable queue would close that gap if it ever matters.
+- A run accepted just before a crash is moved to the dead-letter list when the service starts again, and can be resent (decision 0018).
 - Rotating the secret means a short window where the sender and the service must change together. Supporting two secrets at once can be added when needed.

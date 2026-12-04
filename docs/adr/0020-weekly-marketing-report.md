@@ -16,7 +16,7 @@ The live APIs need accounts and approvals the demo does not have (Google Ads nee
 The report is a workflow like lead follow-up, recorded in the run log, built in three parts:
 
 1. Sources and the report table (this decision's first slice).
-2. Storing the table, the written summary with its number check, the Slack post, and the Monday schedule in n8n.
+2. Storing the table, the written summary with its checks, the Slack post, and the Monday schedule in n8n (decision 0021).
 3. A Google Sheet mirror of the table and a Looker Studio dashboard on top of it.
 
 ### The week

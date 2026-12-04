@@ -2,7 +2,11 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestDatabase, type TestDatabase } from "../testing/test-database.ts";
 import { migrationsDirectory, readMigrationFiles, runMigrations } from "./run-migrations.ts";
 
-const migrationsOnDisk = ["0001-create-run-log.sql", "0002-create-lead-replies.sql"];
+const migrationsOnDisk = [
+  "0001-create-run-log.sql",
+  "0002-create-lead-replies.sql",
+  "0003-index-runs-for-console.sql",
+];
 
 describe("runMigrations against Postgres", () => {
   let database: TestDatabase;

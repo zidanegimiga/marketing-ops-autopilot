@@ -1,16 +1,11 @@
 import { z } from "zod";
-import { permanentFailure, transientFailure } from "../../../runs/domain/step-failure.ts";
+import { permanentFailure } from "../../../runs/domain/step-failure.ts";
 import type {
   Completion,
   CompletionRequest,
   ModelProvider,
 } from "../../application/model-provider.ts";
-
-export interface OllamaSettings {
-  readonly baseUrl: string;
-  readonly model: string;
-  readonly timeoutMilliseconds: number;
-}
+import { describeHttpFailure, type OllamaSettings, post } from "./ollama-http.ts";
 
 const chatResponseSchema = z.object({
   model: z.string(),
@@ -18,8 +13,6 @@ const chatResponseSchema = z.object({
   prompt_eval_count: z.number().optional(),
   eval_count: z.number().optional(),
 });
-
-const errorBodySchema = z.object({ error: z.string() });
 
 // Talks to Ollama's /api/chat endpoint. fetch is passed in so tests can stand
 // in for the server.
@@ -55,45 +48,6 @@ function toChatBody(model: string, request: CompletionRequest) {
     ...(request.responseSchema === undefined ? {} : { format: request.responseSchema }),
     options: { temperature: request.temperature },
   };
-}
-
-async function post(
-  url: string,
-  body: unknown,
-  settings: OllamaSettings,
-  fetchFunction: typeof fetch,
-): Promise<Response> {
-  try {
-    return await fetchFunction(url, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(settings.timeoutMilliseconds),
-    });
-  } catch (error) {
-    if (error instanceof DOMException && error.name === "TimeoutError") {
-      throw transientFailure(
-        `Ollama did not answer within ${settings.timeoutMilliseconds / 1000} seconds`,
-        error,
-      );
-    }
-    throw transientFailure(`Ollama is not reachable at ${settings.baseUrl}`, error);
-  }
-}
-
-async function describeHttpFailure(response: Response, model: string): Promise<Error> {
-  const parsedBody = errorBodySchema.safeParse(await response.json().catch(() => undefined));
-  const detail = parsedBody.success ? parsedBody.data.error : response.statusText;
-
-  if (response.status === 404) {
-    return permanentFailure(
-      `Model ${model} is not available in Ollama. Pull it with: ollama pull ${model}`,
-    );
-  }
-  const message = `Ollama answered ${response.status}: ${detail}`;
-  return response.status === 429 || response.status >= 500
-    ? transientFailure(message)
-    : permanentFailure(message);
 }
 
 function toCompletion(body: unknown): Completion {

@@ -49,7 +49,7 @@ it("fails on a renamed CRM field, then resends without creating the contact twic
     },
   });
   const acceptRun = createAcceptRun({ repository, workflows, scheduler, clock });
-  const resendRun = createResendRun({ repository, workflows, executeRun });
+  const resendRun = createResendRun({ repository, workflows, scheduler });
 
   crm.failDealsWith(permanentFailure("Property 'lead_source' does not exist"));
   const failed = await acceptRun({
@@ -65,8 +65,9 @@ it("fails on a renamed CRM field, then resends without creating the contact twic
 
   crm.stopFailing();
   const resent = await resendRun(failed.runId);
+  await scheduler.drain();
 
-  expect(resent.status).toBe("succeeded");
+  expect(resent.status).toBe("running");
   expect(crm.calls.filter((call) => call.startsWith("createContact"))).toHaveLength(1);
   await expect(repository.listDeadLetters()).resolves.toEqual([]);
   await expect(repository.findRun(failed.runId)).resolves.toMatchObject({

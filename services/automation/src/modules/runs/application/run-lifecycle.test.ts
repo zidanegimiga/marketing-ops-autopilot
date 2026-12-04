@@ -68,7 +68,7 @@ describe("run lifecycle", () => {
     });
     return {
       acceptRun: createAcceptRun({ repository, workflows, scheduler, clock }),
-      resendRun: createResendRun({ repository, workflows, executeRun }),
+      resendRun: createResendRun({ repository, workflows, scheduler }),
     };
   }
 
@@ -171,8 +171,10 @@ describe("run lifecycle", () => {
       crm.stopFailing();
 
       const outcome = await resendRun("run-1");
+      await scheduler.drain();
 
-      expect(outcome).toEqual({ runId: "run-1", status: "succeeded", failureReason: null });
+      expect(outcome).toEqual({ runId: "run-1", status: "running" });
+      await expect(repository.findRun("run-1")).resolves.toMatchObject({ status: "succeeded" });
       expect(crm.calls).toEqual([
         "createContact jordan@example.com run-1:create-contact",
         "createDeal contact-1 run-1:create-deal",
@@ -186,9 +188,13 @@ describe("run lifecycle", () => {
       crm.failDealsWith(permanentFailure("still broken"));
       await acceptAndFinish(acceptRun);
 
-      const outcome = await resendRun("run-1");
+      await resendRun("run-1");
+      await scheduler.drain();
 
-      expect(outcome).toMatchObject({ status: "dead_lettered", failureReason: "still broken" });
+      await expect(repository.findRun("run-1")).resolves.toMatchObject({
+        status: "dead_lettered",
+        failureReason: "still broken",
+      });
       expect(failureAlert.alertedRuns).toHaveLength(2);
     });
 
@@ -197,6 +203,19 @@ describe("run lifecycle", () => {
       await acceptAndFinish(acceptRun);
 
       await expect(resendRun("run-1")).rejects.toThrow(RunNotResendableError);
+    });
+
+    it("resends once when Resend is pressed twice", async () => {
+      const { acceptRun, resendRun } = useCases();
+      crm.failDealsWith(permanentFailure("Property 'lead_source' does not exist"));
+      await acceptAndFinish(acceptRun);
+      crm.stopFailing();
+
+      const results = await Promise.allSettled([resendRun("run-1"), resendRun("run-1")]);
+      await scheduler.drain();
+
+      expect(results.map(({ status }) => status).sort()).toEqual(["fulfilled", "rejected"]);
+      expect(crm.calls.filter((call) => call.startsWith("createDeal"))).toHaveLength(2);
     });
 
     it("refuses a run that does not exist", async () => {

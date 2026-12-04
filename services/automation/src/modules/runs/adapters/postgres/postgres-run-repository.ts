@@ -142,12 +142,25 @@ export function createPostgresRunRepository(database: Queryable): RunRepository 
       );
     },
 
-    async markRunning(runId) {
-      await updateRun(
-        runId,
-        "status = 'running', failed_step = null, failure_reason = null, finished_at = null",
-        [],
+    async reopenDeadLetter(runId) {
+      if (!uuidPattern.test(runId)) {
+        throw new RunNotFoundError(runId);
+      }
+      const result = await database.query<RunRow>(
+        `update runs set status = 'running', failed_step = null, failure_reason = null,
+           finished_at = null
+         where id = $1 and status = 'dead_lettered'
+         returning ${runColumns}`,
+        [runId],
       );
+      const row = result.rows[0];
+      if (row !== undefined) {
+        return toRun(row);
+      }
+      if ((await findRun(runId)) === undefined) {
+        throw new RunNotFoundError(runId);
+      }
+      return undefined;
     },
 
     async listDeadLetters() {

@@ -44,6 +44,9 @@ export interface RunRepository {
   recordStepFailed(step: FailedStep): Promise<void>;
   markSucceeded(runId: string, minutesSaved: number, finishedAt: Date): Promise<void>;
   moveToDeadLetters(runId: string, deadLetter: DeadLetter): Promise<void>;
-  markRunning(runId: string): Promise<void>;
+  // Moves a dead-lettered run back to running and clears its failure. Answers
+  // undefined when the run is not dead-lettered, so of two resends at once
+  // only one reopens it.
+  reopenDeadLetter(runId: string): Promise<Run | undefined>;
   listDeadLetters(): Promise<readonly Run[]>;
 }

@@ -104,13 +104,17 @@ export function createInMemoryRunRepository(
       });
     },
 
-    async markRunning(runId) {
+    async reopenDeadLetter(runId) {
+      if (requireRun(runId).status !== "dead_lettered") {
+        return undefined;
+      }
       updateRun(runId, {
         status: "running",
         failedStep: null,
         failureReason: null,
         finishedAt: null,
       });
+      return runsById.get(runId);
     },
 
     async listDeadLetters() {

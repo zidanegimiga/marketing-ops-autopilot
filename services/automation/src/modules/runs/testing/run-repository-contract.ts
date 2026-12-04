@@ -225,7 +225,7 @@ export function describeRunRepositoryContract(
         });
       });
 
-      it("clears the failure when a run is marked running again", async () => {
+      it("reopens a dead-lettered run, clearing its failure", async () => {
         const runId = await startNewRun();
         await repository.moveToDeadLetters(runId, {
           failedStep: "create-deal",
@@ -233,15 +233,36 @@ export function describeRunRepositoryContract(
           finishedAt,
         });
 
-        await repository.markRunning(runId);
+        const reopened = await repository.reopenDeadLetter(runId);
 
-        await expect(repository.findRun(runId)).resolves.toMatchObject({
+        const expected = {
+          id: runId,
           status: "running",
           failedStep: null,
           failureReason: null,
           finishedAt: null,
-        });
+        };
+        expect(reopened).toMatchObject(expected);
+        await expect(repository.findRun(runId)).resolves.toMatchObject(expected);
         await expect(repository.listDeadLetters()).resolves.toEqual([]);
+      });
+
+      it("reopens a run only once, and never one that is not dead-lettered", async () => {
+        const deadRunId = await startNewRun();
+        const runningRunId = await startNewRun({ triggerKey: "form-submission-42" });
+        await repository.moveToDeadLetters(deadRunId, {
+          failedStep: null,
+          reason: "x",
+          finishedAt,
+        });
+
+        const twice = await Promise.all([
+          repository.reopenDeadLetter(deadRunId),
+          repository.reopenDeadLetter(deadRunId),
+        ]);
+
+        expect(twice.filter((run) => run !== undefined)).toHaveLength(1);
+        await expect(repository.reopenDeadLetter(runningRunId)).resolves.toBeUndefined();
       });
 
       it.each([unknownRunId, "run-404"])(
@@ -253,7 +274,7 @@ export function describeRunRepositoryContract(
           await expect(
             repository.moveToDeadLetters(runId, { failedStep: null, reason: "x", finishedAt }),
           ).rejects.toThrow(RunNotFoundError);
-          await expect(repository.markRunning(runId)).rejects.toThrow(RunNotFoundError);
+          await expect(repository.reopenDeadLetter(runId)).rejects.toThrow(RunNotFoundError);
         },
       );
     });

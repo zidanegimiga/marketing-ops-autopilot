@@ -1,0 +1,131 @@
+{
+  "id": "supportInboxFlow",
+  "name": "Support inbox",
+  "nodes": [
+    {
+      "id": "new-support-email",
+      "name": "New support email",
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "mailbox": "INBOX",
+        "postProcessAction": "read",
+        "format": "resolved",
+        "options": {
+          "customEmailConfig": "[\"UNSEEN\"]"
+        }
+      },
+      "credentials": {
+        "imap": {
+          "id": "supportInboxImap",
+          "name": "Support inbox"
+        }
+      }
+    },
+    {
+      "id": "shape-the-email",
+      "name": "Shape the email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Turns each new email into triage-feedback input. The message id becomes the\n// event id, so an email fetched twice is triaged once. Automatic mail, such as\n// out-of-office replies and bounces, is skipped.\nconst crypto = require(\"crypto\");\n\nfunction text(value, maximum) {\n  return typeof value === \"string\" && value.trim() !== \"\"\n    ? value.trim().slice(0, maximum)\n    : undefined;\n}\n\nfunction isAutomatic(headers) {\n  const value = String(headers?.[\"auto-submitted\"] ?? \"\").trim();\n  return value !== \"\" && !/(^|:\\s*)no$/i.test(value);\n}\n\nfunction fromHtml(html) {\n  return String(html ?? \"\")\n    .replace(/<(script|style|blockquote)[^>]*>[\\s\\S]*?<\\/\\1>/gi, \"\")\n    .replace(/<br\\s*\\/?>/gi, \"\\n\")\n    .replace(/<\\/(p|div|li|h[1-6])>/gi, \"\\n\")\n    .replace(/<[^>]+>/g, \"\")\n    .replace(/&nbsp;/g, \" \")\n    .replace(/&lt;/g, \"<\")\n    .replace(/&gt;/g, \">\")\n    .replace(/&quot;/g, '\"')\n    .replace(/&(#39|#8217|rsquo);/g, \"'\")\n    .replace(/&amp;/g, \"&\");\n}\n\n// The customer's own words: the quoted earlier message, which mail programs\n// add below \"On <date>, <name> wrote:\", is left out.\nfunction newText(body) {\n  const kept = [];\n  for (const line of body.replace(/\\r\\n/g, \"\\n\").split(\"\\n\")) {\n    if (/^On .+wrote:\\s*$/.test(line) || /^-{2,}\\s*Original Message/i.test(line)) {\n      break;\n    }\n    // Some mail programs wrap the \"On ... wrote:\" line in two.\n    if (/wrote:\\s*$/.test(line) && /^On /.test(kept.at(-1) ?? \"\")) {\n      kept.pop();\n      break;\n    }\n    if (!line.startsWith(\">\")) {\n      kept.push(line.trimEnd());\n    }\n  }\n  return kept.join(\"\\n\").replace(/\\n{3,}/g, \"\\n\\n\").trim();\n}\n\nfunction receivedAt(date) {\n  const parsed = new Date(date ?? Date.now());\n  return Number.isNaN(parsed.getTime()) ? new Date().toISOString() : parsed.toISOString();\n}\n\nreturn $input.all().flatMap(({ json: email }) => {\n  if (isAutomatic(email.headers)) {\n    return [];\n  }\n  const body = newText(text(email.text, 100_000) ?? fromHtml(email.html)).slice(0, 5000);\n  if (body === \"\") {\n    return [];\n  }\n  const sender = email.from?.value?.[0] ?? {};\n  const address = text(sender.address, 320);\n  const customer = Object.fromEntries(\n    Object.entries({\n      name: text(sender.name, 200),\n      email: address && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(address) ? address : undefined,\n    }).filter(([, value]) => value !== undefined),\n  );\n  const messageId =\n    text(email.messageId, 1000) ?? `${address ?? \"\"}|${email.date ?? \"\"}|${email.subject ?? \"\"}`;\n  const feedback = Object.fromEntries(\n    Object.entries({\n      kind: \"support_email\",\n      source: \"email\",\n      customer,\n      subject: text(email.subject, 300),\n      text: body,\n      receivedAt: receivedAt(email.date),\n    }).filter(([, value]) => value !== undefined),\n  );\n  const digest = crypto.createHash(\"sha256\").update(messageId).digest(\"hex\").slice(0, 40);\n  return [{ json: { eventId: `email-${digest}`, feedback } }];\n});\n"
+      }
+    },
+    {
+      "id": "sign-for-the-service",
+      "name": "Sign for the service",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Signs exactly the bytes that are sent, the way the automation service checks\n// them: HMAC SHA-256 with WEBHOOK_SIGNING_SECRET over \"<t>.<event id>.<body>\".\n// One request per item.\nconst crypto = require(\"crypto\");\n\nconst secret = $env.WEBHOOK_SIGNING_SECRET;\nif (!secret || secret.length < 32) {\n  throw new Error(\"WEBHOOK_SIGNING_SECRET must be set to at least 32 characters\");\n}\n\nconst timestamp = Math.floor(Date.now() / 1000);\nreturn $input.all().map(({ json: { eventId, feedback } }) => {\n  const body = JSON.stringify(feedback);\n  const signature = crypto\n    .createHmac(\"sha256\", secret)\n    .update(`${timestamp}.${eventId}.${body}`)\n    .digest(\"hex\");\n  return { json: { eventId, body, signature: `t=${timestamp},v1=${signature}` } };\n});\n"
+      }
+    },
+    {
+      "id": "send-to-the-automation-service",
+      "name": "Send to the automation service",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.AUTOMATION_SERVICE_URL }}/webhooks/triage-feedback",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-autopilot-event-id",
+              "value": "={{ $json.eventId }}"
+            },
+            {
+              "name": "x-autopilot-signature",
+              "value": "={{ $json.signature }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "New support email": {
+      "main": [
+        [
+          {
+            "node": "Shape the email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shape the email": {
+      "main": [
+        [
+          {
+            "node": "Sign for the service",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign for the service": {
+      "main": [
+        [
+          {
+            "node": "Send to the automation service",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

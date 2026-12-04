@@ -50,11 +50,34 @@ ollama pull qwen2.5:7b
 On Linux without the desktop app, start Ollama in Docker and pull the model inside it:
 
 ```bash
-docker compose --file infra/docker-compose.yml --profile ollama up --detach ollama
-docker compose --file infra/docker-compose.yml exec ollama ollama pull qwen2.5:7b
+docker compose --file infra/docker-compose.yml --env-file .env --profile ollama up --detach ollama
+docker compose --file infra/docker-compose.yml --env-file .env exec ollama ollama pull qwen2.5:7b
 ```
 
 The first request after Ollama starts loads the model into memory and can take a minute. `MODEL_TIMEOUT_SECONDS` allows for that.
+
+## Knowledge base
+
+Past approved posts are kept in Postgres with their embeddings, so new drafts can be shown similar past ones. Embeddings use `nomic-embed-text` in Ollama by default; pull it once:
+
+```bash
+ollama pull nomic-embed-text
+```
+
+Then create the tables and index the sample posts:
+
+```bash
+pnpm migrate
+pnpm knowledge:index
+```
+
+`pnpm evaluate knowledge-retrieval` checks that search finds the right post for questions worded differently from it. With `EMBEDDINGS=hashing` everything runs without a model, with weaker matches. After changing `EMBEDDINGS` or the model, run `pnpm knowledge:index` again.
+
+The database image includes pgvector. If your Postgres volume was created with the earlier `postgres:16-alpine` image, the data opens as it is, but text indexes built under Alpine may sort differently. Rebuild them once after `pnpm db:up`:
+
+```bash
+docker compose --file infra/docker-compose.yml --env-file .env exec postgres sh -c 'psql --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" --command "reindex database \"$POSTGRES_DB\""'
+```
 
 ## HubSpot and Slack
 

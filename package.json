@@ -20,6 +20,7 @@
     "send-webhook": "pnpm --filter @autopilot/automation send-webhook",
     "evaluate": "pnpm --filter @autopilot/automation evaluate",
     "report:table": "pnpm --filter @autopilot/automation report:table",
+    "knowledge:index": "pnpm --filter @autopilot/automation knowledge:index",
     "report:dashboard-link": "pnpm --filter @autopilot/automation report:dashboard-link",
     "hubspot:setup": "pnpm --filter @autopilot/automation hubspot:setup",
     "db:up": "docker compose --file infra/docker-compose.yml --env-file .env up --detach --wait",

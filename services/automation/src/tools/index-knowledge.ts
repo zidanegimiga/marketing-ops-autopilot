@@ -4,24 +4,32 @@ import { createEmbedder } from "../composition/embedder-registry.ts";
 import { loadConfiguration } from "../configuration/load-configuration.ts";
 import { createDatabasePool } from "../database/create-database-pool.ts";
 import { readApprovedPosts } from "../modules/knowledge/adapters/files/read-approved-posts.ts";
+import { readSupportKnowledge } from "../modules/knowledge/adapters/files/read-support-knowledge.ts";
 import { createPostgresKnowledgeRepository } from "../modules/knowledge/adapters/postgres/postgres-knowledge-repository.ts";
 import { createKnowledgeBase } from "../modules/knowledge/application/knowledge-base.ts";
 import { createSystemClock } from "../shared/clock.ts";
 
-const usage = `Usage: pnpm knowledge:index [--posts <file>]
+const usage = `Usage: pnpm knowledge:index [--posts <file>] [--support <file>]
 
-Embeds the past approved posts with the embedding model set in .env
-(EMBEDDINGS) and saves them to the knowledge base in Postgres. Safe to run
-again: each post replaces what was saved before. Run it again after changing
-the embedding model.`;
+Embeds the past approved posts, and the support policies, FAQs and past
+replies, with the embedding model set in .env (EMBEDDINGS) and saves them to
+the knowledge base in Postgres. Safe to run again: each document replaces what
+was saved before. Run it again after changing the embedding model.`;
 
 const samplePosts = fileURLToPath(
   new URL("../../../../fixtures/knowledge/approved-posts.json", import.meta.url),
 );
+const sampleSupport = fileURLToPath(
+  new URL("../../../../fixtures/knowledge/support.json", import.meta.url),
+);
 
 async function index(): Promise<void> {
   const { values } = parseArgs({
-    options: { posts: { type: "string" }, help: { type: "boolean" } },
+    options: {
+      posts: { type: "string" },
+      support: { type: "string" },
+      help: { type: "boolean" },
+    },
   });
   if (values.help) {
     console.info(usage);
@@ -33,7 +41,10 @@ async function index(): Promise<void> {
       "RUN_STORE is memory, so there is no knowledge base to keep the index in. Set RUN_STORE=postgres",
     );
   }
-  const documents = await readApprovedPosts(values.posts ?? samplePosts);
+  const documents = [
+    ...(await readApprovedPosts(values.posts ?? samplePosts)),
+    ...(await readSupportKnowledge(values.support ?? sampleSupport)),
+  ];
   const embedder = createEmbedder(configuration.embeddings, { fetch });
   const pool = createDatabasePool(configuration.runStore.database, {
     onIdleConnectionError: (error) =>
@@ -47,7 +58,7 @@ async function index(): Promise<void> {
     });
     const added = await knowledge.add(documents);
     console.info(
-      `Indexed ${added.documents} posts in ${added.chunks} chunks with ${embedder.provider} ${embedder.model}.`,
+      `Indexed ${added.documents} documents in ${added.chunks} chunks with ${embedder.provider} ${embedder.model}.`,
     );
   } finally {
     await pool.end();

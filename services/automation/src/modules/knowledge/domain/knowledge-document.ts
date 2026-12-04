@@ -1,6 +1,6 @@
-// What the knowledge base holds. Support triage will add policies, FAQs and
-// past replies.
-export const knowledgeKinds = ["approved_post"] as const;
+// What the knowledge base holds: past approved posts for content drafting,
+// and policies, FAQs and past replies for support replies.
+export const knowledgeKinds = ["approved_post", "policy", "faq", "past_reply"] as const;
 
 export type KnowledgeKind = (typeof knowledgeKinds)[number];
 

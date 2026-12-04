@@ -1,0 +1,100 @@
+[
+  {
+    "id": "workmanship-warranty",
+    "kind": "policy",
+    "title": "Workmanship warranty",
+    "topic": "warranty",
+    "body": "Every full reroof carries a 5 year workmanship warranty, and every repair carries a 2 year warranty on the area we worked on. The warranty covers leaks and loose sheets, tiles or flashing caused by how we fitted them. It does not cover damage from storms stronger than normal Nairobi weather, from other contractors working on the roof after us, or from blocked gutters the owner was asked to clear.\n\nA customer who reports a leak on work still under warranty gets an inspection within 48 hours at no charge. If the leak comes from our work, the repair is free. If it does not, we explain the cause in writing and quote for the fix; there is no charge for the visit."
+  },
+  {
+    "id": "leaks-after-our-work",
+    "kind": "policy",
+    "title": "Leaks after our work",
+    "topic": "leak_after_work",
+    "body": "A leak in a roof we worked on is treated as a warranty call until we know otherwise. The site supervisor calls the customer the same working day, and a crew inspects within 48 hours, sooner if water is coming in. If water is coming in now, the crew covers the area with a tarpaulin on the first visit. The cause and what we will do about it are confirmed to the customer in writing after the inspection."
+  },
+  {
+    "id": "complaints",
+    "kind": "policy",
+    "title": "How we handle complaints",
+    "topic": "communication",
+    "body": "Every complaint is acknowledged within one working day by a named person, who stays the customer's contact until it is closed. We do not argue with customers in public. A public reply thanks the customer, says we are sorry they had a bad experience, names the person who will call them, and moves the conversation to a phone call or email. We never post a customer's address, phone number or job details in a public reply."
+  },
+  {
+    "id": "call-out-fee",
+    "kind": "policy",
+    "title": "Call-out fee",
+    "topic": "pricing",
+    "body": "A site visit to inspect and quote costs KES 2,500 inside our service area. The fee is taken off the invoice when the customer books the work within 30 days. Warranty inspections are free."
+  },
+  {
+    "id": "deposits-and-refunds",
+    "kind": "policy",
+    "title": "Deposits, payments and refunds",
+    "topic": "pricing",
+    "body": "Jobs over KES 50,000 need a 50% deposit before materials are ordered; the balance is due on completion. We take M-Pesa and bank transfer. A deposit is refunded in full if the customer cancels at least 7 days before the start date. After that, the cost of materials already delivered is kept and the rest is refunded. Any other refund or compensation is decided by the operations manager after an inspection, never promised in a first reply."
+  },
+  {
+    "id": "start-dates-and-delays",
+    "kind": "policy",
+    "title": "Start dates and delays",
+    "topic": "delay",
+    "body": "A start date is confirmed in writing once the deposit is paid. If we have to move it, because of rain, a late delivery or a crew held up on another job, the site supervisor tells the customer at least one day before and gives a new date. We do not work on a roof in heavy rain, for the crew's safety and because sealant does not cure on wet sheets."
+  },
+  {
+    "id": "faq-how-long-reroof",
+    "kind": "faq",
+    "title": "How long does a reroof take?",
+    "topic": "delay",
+    "body": "A typical three-bedroom house takes 4 to 6 working days, more if the timber under the sheets needs replacing. We give the expected number of days with the quote and update it after the old roof is off, when we can see the timber."
+  },
+  {
+    "id": "faq-mess-and-debris",
+    "kind": "faq",
+    "title": "Do you clear up after the job?",
+    "topic": "workmanship",
+    "body": "Yes. Old sheets, nails and offcuts are cleared from the compound at the end of each day and taken away at the end of the job. Gutters are cleared of debris from our work before we leave. If anything is left behind, tell us and the crew comes back to clear it."
+  },
+  {
+    "id": "faq-damage-to-property",
+    "kind": "faq",
+    "title": "What if something is damaged during the work?",
+    "topic": "property_damage",
+    "body": "Tell the site supervisor or the office as soon as you notice it. We photograph and record the damage, and the operations manager looks at it within 2 working days. Damage caused by our crew is repaired or paid for by us; we agree which with the customer after the inspection."
+  },
+  {
+    "id": "faq-gutter-cleaning",
+    "kind": "faq",
+    "title": "Do you clean gutters?",
+    "topic": "new_enquiry",
+    "body": "Yes, as a one-off visit or twice a year before the long and short rains. A one-off clean is quoted after a site visit, since it depends on the length of gutter and how easy it is to reach."
+  },
+  {
+    "id": "reply-leak-two-months-after-repair",
+    "kind": "past_reply",
+    "title": "Reply to a leak two months after a repair",
+    "topic": "leak_after_work",
+    "body": "Thank you for letting us know, and I am sorry the ceiling is wet again so soon after our repair. The repair is under our 2 year warranty, so the inspection is free. Our site supervisor, Peter, will call you today to arrange it, and the crew will be with you within 48 hours. If the leak comes from our work, the repair is on us."
+  },
+  {
+    "id": "reply-public-review-late-crew",
+    "kind": "past_reply",
+    "title": "Public reply to a review about a late crew",
+    "topic": "delay",
+    "body": "Thank you for the feedback, and we are sorry the crew arrived later than we said. You should have heard from us before the day, not on it. Our operations manager will call you to go through what happened. We would like the chance to put it right."
+  },
+  {
+    "id": "reply-public-review-praise",
+    "kind": "past_reply",
+    "title": "Public reply to a five-star review",
+    "topic": "praise",
+    "body": "Thank you for taking the time to write this. We will pass your words on to the crew, who worked hard to finish before the rains. Enjoy the dry house."
+  },
+  {
+    "id": "reply-invoice-question",
+    "kind": "past_reply",
+    "title": "Reply to a question about an invoice",
+    "topic": "pricing",
+    "body": "Thank you for checking the invoice with us. The KES 2,500 site visit fee comes off the invoice when the work is booked within 30 days of the visit, so it should not be on yours. I have asked our accounts team to send a corrected invoice today, and I will confirm once it is with you."
+  }
+]

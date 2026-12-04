@@ -21,12 +21,21 @@ export interface PreparedFormRequest {
 // submission id, signed with HMAC SHA-256 over "<t>.<raw body>".
 export function prepareWebsiteFormRequest(submission: WebsiteFormSubmission): PreparedFormRequest {
   const body = JSON.stringify({ submissionId: submission.submissionId, ...submission.fields });
-  const timestamp = Math.floor(submission.now.getTime() / 1000);
-  const signature = createHmac("sha256", submission.secret)
-    .update(`${timestamp}.${body}`)
-    .digest("hex");
+  return signedWebsiteRequest(submission.url, body, submission.secret, submission.now);
+}
+
+// The website signs everything it sends to n8n the same way, with
+// FORM_SIGNING_SECRET.
+export function signedWebsiteRequest(
+  url: string,
+  body: string,
+  secret: string,
+  now: Date,
+): PreparedFormRequest {
+  const timestamp = Math.floor(now.getTime() / 1000);
+  const signature = createHmac("sha256", secret).update(`${timestamp}.${body}`).digest("hex");
   return {
-    url: submission.url,
+    url,
     headers: {
       "content-type": "application/json",
       [formSignatureHeaderName]: `t=${timestamp},v1=${signature}`,

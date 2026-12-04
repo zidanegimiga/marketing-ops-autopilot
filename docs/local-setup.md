@@ -89,6 +89,8 @@ pnpm send-webhook repurpose-content fixtures/blog-posts/sagging-ceiling-boards.j
 
 The drafts are posted in a thread in the marketing channel (`SLACK_MARKETING_CHANNEL`, or the leads channel when it is not set) with **Approve**, **Edit** and **Reject**. The buttons use the same interactivity address as the lead replies, so the Slack app needs no change. An approved draft is added to the knowledge base, so it becomes an example for the next post. With `TEAM_CHAT=log` the drafts appear in the service log instead.
 
+An approved LinkedIn post is also scheduled: it takes the first free weekday slot at 09:00 in `TIME_ZONE` at least an hour away, and its Slack message says when it goes out. With `POST_SCHEDULER=log` the post is written to the service log. To queue it in Buffer, set `POST_SCHEDULER=buffer` with a Buffer API key (Settings, API) and the LinkedIn channel's id, which is in the channel's address in Buffer. Newsletter sections and emails stay approved in the table for the newsletter.
+
 `pnpm evaluate content-drafting` drafts from the three sample sources and reports what was withheld.
 
 ## HubSpot and Slack
@@ -177,20 +179,28 @@ With `REPORT_SHEET=google_sheets`, the last step copies every stored week to a G
 
 ## n8n
 
-n8n receives the website form and hands each lead to the service, and asks for the weekly report every Monday at 07:00 in `TIME_ZONE`. Fill in `FORM_SIGNING_SECRET` and `N8N_ENCRYPTION_KEY` in `.env` (each an `openssl rand -hex 32`), then, with the service running:
+n8n receives the website form and hands each lead to the service, hands each newly published blog post to the content drafting, and asks for the weekly report every Monday at 07:00 in `TIME_ZONE`. Fill in `FORM_SIGNING_SECRET` and `N8N_ENCRYPTION_KEY` in `.env` (each an `openssl rand -hex 32`), then, with the service running:
 
 ```bash
 pnpm n8n:up
 pnpm n8n:import
 ```
 
-Open http://localhost:5678 and create the owner account the first time. The Lead follow-up and Weekly report workflows are already published. To play the website and send a form through it:
+Open http://localhost:5678 and create the owner account the first time. The Lead follow-up, Content repurposing and Weekly report workflows are already published. To play the website and send a form through it:
 
 ```bash
 pnpm send-form fixtures/website-form/storm-south-b.json
 ```
 
 It answers 202 with the run id, and the run shows up in the console. A submission with a bad signature gets 401 from n8n and never reaches the service.
+
+To play the website publishing a post, which starts the content drafting:
+
+```bash
+pnpm send-blog-post fixtures/blog-posts/sagging-ceiling-boards.json
+```
+
+The website signs it with `FORM_SIGNING_SECRET` like its forms, and the post id (the file name, unless `--post-id` is given) becomes the event id, so sending the same post twice drafts once.
 
 After changing a workflow in the editor, write it back to `workflows/` and run the checks:
 

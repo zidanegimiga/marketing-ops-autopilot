@@ -1,0 +1,278 @@
+{
+  "id": "contentRepurpose",
+  "name": "Content repurposing",
+  "nodes": [
+    {
+      "id": "blog-post-published",
+      "name": "Blog post published",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "blog-published",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "webhookId": "8d2b4e71-3a6c-4f09-b5d8-1e7c2a9f4b60"
+    },
+    {
+      "id": "check-the-website-signature",
+      "name": "Check the website signature",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// The website signs what it sends with FORM_SIGNING_SECRET, the same way as\n// its form submissions:\n// x-form-signature: t=<unix seconds>,v1=<hex HMAC SHA-256 of \"<t>.<raw body>\">\nconst crypto = require(\"crypto\");\nconst toleranceSeconds = 300;\n\nconst secret = $env.FORM_SIGNING_SECRET;\nif (!secret || secret.length < 32) {\n  throw new Error(\"FORM_SIGNING_SECRET must be set to at least 32 characters\");\n}\n\nconst request = $input.first().json;\nconst rawBody = await this.helpers.getBinaryDataBuffer(0, \"data\");\nconst header = String(request.headers[\"x-form-signature\"] ?? \"\").trim();\n\nfunction check() {\n  const match = /^t=(\\d{1,12}),v1=([0-9a-f]{64})$/.exec(header);\n  if (!match) {\n    return header === \"\" ? \"missing_signature\" : \"malformed_signature\";\n  }\n  const timestamp = Number(match[1]);\n  if (Math.abs(Date.now() / 1000 - timestamp) > toleranceSeconds) {\n    return \"expired_signature\";\n  }\n  const expected = crypto\n    .createHmac(\"sha256\", secret)\n    .update(`${timestamp}.`)\n    .update(rawBody)\n    .digest();\n  // Constant time, so response timing does not reveal how close a guess was.\n  if (!crypto.timingSafeEqual(expected, Buffer.from(match[2], \"hex\"))) {\n    return \"wrong_signature\";\n  }\n  const postId = request.body?.postId;\n  if (typeof postId !== \"string\" || !/^[A-Za-z0-9_-]{1,100}$/.test(postId)) {\n    return \"missing_post_id\";\n  }\n  return \"accepted\";\n}\n\nconst verdict = check();\nreturn [\n  {\n    json: {\n      accepted: verdict === \"accepted\",\n      reason: verdict,\n      post: verdict === \"accepted\" ? request.body : null,\n    },\n  },\n];\n"
+      }
+    },
+    {
+      "id": "signed-by-the-website-",
+      "name": "Signed by the website?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "signed",
+              "leftValue": "={{ $json.accepted }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "refuse-the-post",
+      "name": "Refuse the post",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        720,
+        480
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ error: $json.reason }) }}",
+        "options": {
+          "responseCode": "={{ $json.reason === 'missing_post_id' ? 400 : 401 }}"
+        }
+      }
+    },
+    {
+      "id": "shape-the-source",
+      "name": "Shape the source",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        200
+      ],
+      "parameters": {
+        "jsCode": "// Turns the published post into the repurpose-content input: the HTML becomes\n// plain paragraphs, and blank fields are left out. The post id becomes the\n// event id, so a post saved twice is drafted once.\nconst post = $input.first().json.post;\n\nfunction text(value) {\n  return typeof value === \"string\" && value.trim() !== \"\" ? value.trim() : undefined;\n}\n\nfunction toParagraphs(html) {\n  return String(html ?? \"\")\n    .replace(/<(script|style)[^>]*>[\\s\\S]*?<\\/\\1>/gi, \"\")\n    .replace(/<br\\s*\\/?>/gi, \"\\n\")\n    .replace(/<\\/(p|div|h[1-6]|li|blockquote|ul|ol)>/gi, \"\\n\\n\")\n    .replace(/<li[^>]*>/gi, \"- \")\n    .replace(/<[^>]+>/g, \"\")\n    .replace(/&nbsp;/g, \" \")\n    .replace(/&lt;/g, \"<\")\n    .replace(/&gt;/g, \">\")\n    .replace(/&quot;/g, '\"')\n    .replace(/&(#39|#8217|rsquo);/g, \"'\")\n    .replace(/&amp;/g, \"&\")\n    .split(/\\n{2,}/)\n    .map((paragraph) => paragraph.replace(/[ \\t\\n]+/g, \" \").trim())\n    .filter((paragraph) => paragraph !== \"\")\n    .join(\"\\n\\n\");\n}\n\nconst source = Object.fromEntries(\n  Object.entries({\n    kind: \"blog_post\",\n    title: text(post.title),\n    body: toParagraphs(post.html),\n    url: text(post.url),\n    topic: text(post.topic),\n  }).filter(([, value]) => value !== undefined),\n);\n\nreturn [{ json: { eventId: `blog-post-${post.postId}`, source } }];\n"
+      }
+    },
+    {
+      "id": "sign-for-the-service",
+      "name": "Sign for the service",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        200
+      ],
+      "parameters": {
+        "jsCode": "// Signs exactly the bytes that are sent, the way the automation service checks\n// them: HMAC SHA-256 with WEBHOOK_SIGNING_SECRET over \"<t>.<event id>.<body>\".\nconst crypto = require(\"crypto\");\n\nconst secret = $env.WEBHOOK_SIGNING_SECRET;\nif (!secret || secret.length < 32) {\n  throw new Error(\"WEBHOOK_SIGNING_SECRET must be set to at least 32 characters\");\n}\n\nconst { eventId, source } = $input.first().json;\nconst body = JSON.stringify(source);\nconst timestamp = Math.floor(Date.now() / 1000);\nconst signature = crypto\n  .createHmac(\"sha256\", secret)\n  .update(`${timestamp}.${eventId}.${body}`)\n  .digest(\"hex\");\n\nreturn [{ json: { eventId, body, signature: `t=${timestamp},v1=${signature}` } }];\n"
+      }
+    },
+    {
+      "id": "send-to-the-automation-service",
+      "name": "Send to the automation service",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.AUTOMATION_SERVICE_URL }}/webhooks/repurpose-content",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-autopilot-event-id",
+              "value": "={{ $json.eventId }}"
+            },
+            {
+              "name": "x-autopilot-signature",
+              "value": "={{ $json.signature }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          },
+          "timeout": 10000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "pass-on-the-service-s-answer",
+      "name": "Pass on the service's answer",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1440,
+        100
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "responseCode": "={{ $json.statusCode < 300 || $json.statusCode === 422 ? $json.statusCode : 502 }}"
+        }
+      }
+    },
+    {
+      "id": "service-unreachable",
+      "name": "Service unreachable",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1440,
+        320
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ error: 'service_unreachable' }) }}",
+        "options": {
+          "responseCode": 503
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Blog post published": {
+      "main": [
+        [
+          {
+            "node": "Check the website signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check the website signature": {
+      "main": [
+        [
+          {
+            "node": "Signed by the website?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signed by the website?": {
+      "main": [
+        [
+          {
+            "node": "Shape the source",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Refuse the post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shape the source": {
+      "main": [
+        [
+          {
+            "node": "Sign for the service",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign for the service": {
+      "main": [
+        [
+          {
+            "node": "Send to the automation service",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send to the automation service": {
+      "main": [
+        [
+          {
+            "node": "Pass on the service's answer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Service unreachable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

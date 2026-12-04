@@ -12,4 +12,6 @@ pnpm send-webhook repurpose-content fixtures/blog-posts/sagging-ceiling-boards.j
 | `roof-survey-before-buying.json` | A blog post with figures ("120 houses", "KES 200,000"). Drafts may repeat them; any other figure in digits is withheld. |
 | `school-reroof-transcript.json` | A transcript with no address, so the drafts carry no link. |
 
+Through n8n, as the website would send them when published: `pnpm send-blog-post fixtures/blog-posts/sagging-ceiling-boards.json`.
+
 The `content-drafting` evaluation in `fixtures/evaluations/` drafts from the same three sources.

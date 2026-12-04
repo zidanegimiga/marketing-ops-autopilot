@@ -29,7 +29,8 @@
     "n8n:down": "docker compose --file infra/docker-compose.yml --env-file .env --profile n8n stop n8n",
     "n8n:import": "pnpm --filter @autopilot/automation n8n:workflows import",
     "n8n:export": "pnpm --filter @autopilot/automation n8n:workflows export",
-    "send-form": "pnpm --filter @autopilot/automation send-form"
+    "send-form": "pnpm --filter @autopilot/automation send-form",
+    "send-blog-post": "pnpm --filter @autopilot/automation send-blog-post"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",

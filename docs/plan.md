@@ -10,13 +10,13 @@ All names, people, addresses and numbers in this repository are invented.
 
 Four workflows and an operations console.
 
-| Workflow | Trigger | Result | Measure |
-| --- | --- | --- | --- |
-| Lead follow-up | Website form webhook | Lead cleaned, enriched, scored, routed; contact and deal in HubSpot; rep gets a Slack message with a drafted email and Send / Edit buttons; escalation after 2 hours | Time to first reply |
-| Weekly marketing report | Monday 7:00 schedule | GA4, Google Ads, Meta Ads, HubSpot and email results in one table; a written summary whose every number is checked against the table; posted to Slack and a Looker Studio dashboard | Hours of manual reporting saved |
-| Content repurposing | New blog post or transcript | LinkedIn posts, a newsletter section and a short email in the brand voice; approved in Slack; scheduled through Buffer | Pieces published per source |
-| Reviews and support triage | New review or support email | Sentiment, topic and a drafted reply; negative items go to Slack with the customer's HubSpot history; themes feed the weekly report | Time to first response on negative items |
-| Operations console | Always on | Every run with status and failure reason, a dead-letter list, a resend button and a "time saved this week" figure | |
+| Workflow                   | Trigger                     | Result                                                                                                                                                                              | Measure                                  |
+| -------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| Lead follow-up             | Website form webhook        | Lead cleaned, enriched, scored, routed; contact and deal in HubSpot; rep gets a Slack message with a drafted email and Send / Edit buttons; escalation after 2 hours                | Time to first reply                      |
+| Weekly marketing report    | Monday 7:00 schedule        | GA4, Google Ads, Meta Ads, HubSpot and email results in one table; a written summary whose every number is checked against the table; posted to Slack and a Looker Studio dashboard | Hours of manual reporting saved          |
+| Content repurposing        | New blog post or transcript | LinkedIn posts, a newsletter section and a short email in the brand voice; approved in Slack; scheduled through Buffer                                                              | Pieces published per source              |
+| Reviews and support triage | New review or support email | Sentiment, topic and a drafted reply; negative items go to Slack with the customer's HubSpot history; themes feed the weekly report                                                 | Time to first response on negative items |
+| Operations console         | Always on                   | Every run with status and failure reason, a dead-letter list, a resend button and a "time saved this week" figure                                                                   |                                          |
 
 ## How it fits together
 

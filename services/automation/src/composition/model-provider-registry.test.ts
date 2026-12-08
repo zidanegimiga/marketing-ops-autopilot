@@ -43,4 +43,19 @@ describe("model provider registry", () => {
 
     expect(provider).toMatchObject({ provider: "groq", model: "openai/gpt-oss-20b" });
   });
+
+  it("builds the Anthropic adapter for the configured model", () => {
+    const provider = createModelProvider(
+      {
+        adapter: "anthropic",
+        apiKey: "test-anthropic-key",
+        model: "claude-opus-5-5",
+        effort: "low",
+        timeoutMilliseconds: 30_000,
+      },
+      { fetch: async () => new Response() },
+    );
+
+    expect(provider).toMatchObject({ provider: "anthropic", model: "claude-opus-5-5" });
+  });
 });

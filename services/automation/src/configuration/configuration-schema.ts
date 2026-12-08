@@ -1,5 +1,9 @@
 import { z } from "zod";
 import { isValidTimeZone } from "../modules/console/domain/week.ts";
+import {
+  type AnthropicEffort,
+  anthropicEfforts,
+} from "../modules/models/adapters/anthropic/anthropic-efforts.ts";
 
 const logLevels = ["fatal", "error", "warn", "info", "debug", "trace", "silent"] as const;
 
@@ -25,13 +29,16 @@ const slackUserIds = z
 const postgresUrl = z.url({ protocol: /^postgres(ql)?$/, error: "must be a postgres:// URL" });
 
 const modelVariablesSchema = z.object({
-  MODEL_PROVIDER: z.enum(["ollama", "gemini", "groq"]).default("ollama"),
+  MODEL_PROVIDER: z.enum(["ollama", "gemini", "groq", "anthropic"]).default("ollama"),
   OLLAMA_BASE_URL: z.url({ protocol: /^https?$/ }).default("http://127.0.0.1:11434"),
   OLLAMA_MODEL: z.string().min(1).default("qwen2.5:7b"),
   GEMINI_API_KEY: z.string().min(1).optional(),
   GEMINI_MODEL: z.string().min(1).default("gemini-3.5-flash-lite"),
   GROQ_API_KEY: z.string().min(1).optional(),
   GROQ_MODEL: z.string().min(1).default("openai/gpt-oss-20b"),
+  ANTHROPIC_API_KEY: z.string().min(1).optional(),
+  ANTHROPIC_MODEL: z.string().min(1).default("claude-opus-5-5"),
+  ANTHROPIC_EFFORT: z.enum(anthropicEfforts).default("low"),
   EMBEDDINGS: z.enum(["ollama", "gemini", "hashing"]).default("ollama"),
   OLLAMA_EMBEDDING_MODEL: z.string().min(1).default("nomic-embed-text"),
   GEMINI_EMBEDDING_MODEL: z.string().min(1).default("gemini-embedding-2"),
@@ -113,6 +120,13 @@ export type ModelConfiguration =
       readonly adapter: "gemini" | "groq";
       readonly apiKey: string;
       readonly model: string;
+      readonly timeoutMilliseconds: number;
+    }
+  | {
+      readonly adapter: "anthropic";
+      readonly apiKey: string;
+      readonly model: string;
+      readonly effort: AnthropicEffort;
       readonly timeoutMilliseconds: number;
     };
 
@@ -462,6 +476,18 @@ const modelConfigurationBuilders: {
             adapter: "gemini",
             apiKey: variables.GEMINI_API_KEY,
             model: variables.GEMINI_MODEL,
+            timeoutMilliseconds,
+          },
+        },
+  anthropic: (variables, timeoutMilliseconds) =>
+    variables.ANTHROPIC_API_KEY === undefined
+      ? { missing: "ANTHROPIC_API_KEY" }
+      : {
+          configuration: {
+            adapter: "anthropic",
+            apiKey: variables.ANTHROPIC_API_KEY,
+            model: variables.ANTHROPIC_MODEL,
+            effort: variables.ANTHROPIC_EFFORT,
             timeoutMilliseconds,
           },
         },

@@ -325,6 +325,46 @@ describe("loadConfiguration", () => {
       expect(error.issues).toEqual(["GROQ_API_KEY: is required when MODEL_PROVIDER is groq"]);
     });
 
+    it("reads the Anthropic settings, with low effort unless set", () => {
+      const settings = {
+        ...required,
+        RUN_STORE: "memory",
+        MODEL_PROVIDER: "anthropic",
+        ANTHROPIC_API_KEY: "test-anthropic-key",
+      };
+
+      expect(loadConfiguration(settings).model).toEqual({
+        adapter: "anthropic",
+        apiKey: "test-anthropic-key",
+        model: "claude-opus-5-5",
+        effort: "low",
+        timeoutMilliseconds: 120_000,
+      });
+      expect(loadConfiguration({ ...settings, ANTHROPIC_EFFORT: "high" }).model).toMatchObject({
+        effort: "high",
+      });
+    });
+
+    it("requires an Anthropic key when Anthropic is chosen, and refuses an unknown effort", () => {
+      const missingKey = captureConfigurationError(() =>
+        loadConfiguration({ ...required, RUN_STORE: "memory", MODEL_PROVIDER: "anthropic" }),
+      );
+      const wrongEffort = captureConfigurationError(() =>
+        loadConfiguration({
+          ...required,
+          RUN_STORE: "memory",
+          MODEL_PROVIDER: "anthropic",
+          ANTHROPIC_API_KEY: "test-anthropic-key",
+          ANTHROPIC_EFFORT: "extreme",
+        }),
+      );
+
+      expect(missingKey.issues).toEqual([
+        "ANTHROPIC_API_KEY: is required when MODEL_PROVIDER is anthropic",
+      ]);
+      expect(wrongEffort.issues).toEqual([expect.stringMatching(/^ANTHROPIC_EFFORT: /)]);
+    });
+
     it("refuses a provider it has no adapter for", () => {
       const error = captureConfigurationError(() =>
         loadConfiguration({ ...required, RUN_STORE: "memory", MODEL_PROVIDER: "openai" }),

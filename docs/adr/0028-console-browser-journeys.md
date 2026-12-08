@@ -44,4 +44,4 @@ The service keeps its real Ollama adapter, so the journeys also cover the adapte
 - Chromium has to be installed once (`pnpm --filter @autopilot/console exec playwright install chromium`).
 - The fake model knows one lead. A journey for another workflow needs its answers added to the fake.
 - The journeys take a few seconds longer than they otherwise would because the console polls every five seconds; tests wait on what the page shows rather than shortening the polling.
-- Nothing runs them automatically yet. They are a local check, like `pnpm test:integration`, until the repository has CI.
+- Pull requests run them in CI (decision 0030).

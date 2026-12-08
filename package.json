@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit && pnpm --recursive typecheck",
     "test": "vitest run",
     "test:integration": "pnpm --filter @autopilot/automation test:integration",
+    "test:journeys": "pnpm --filter @autopilot/console test:journeys",
     "check": "biome check . && pnpm typecheck && vitest run",
     "dev:automation": "pnpm --filter @autopilot/automation dev",
     "dev:console": "pnpm --filter @autopilot/console dev",

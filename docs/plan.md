@@ -64,6 +64,10 @@ Each step is one reviewed slice with its own tests.
 12. Reviews and support triage: classification; policies, FAQs and similar past replies retrieved from the knowledge base, with the drafted reply citing its sources in Slack; HubSpot history; themes into the report.
 13. More hosted model adapters (Groq), then the Anthropic adapter. Gemini is already in.
 14. Demo polish: seed script, the HubSpot field-change failure scenario, recording notes in `.private/`.
+15. Production database: a hosting decision record, Supabase Postgres in Frankfurt over TLS, migrations run when the service starts (Render's free plan has no release step), a pool sized for the free plan, and `.env.production.example` describing every production setting.
+16. The service on Render: a Dockerfile, `render.yaml` for a free web service in Frankfurt with a health check and deploys from `main`, secrets asked for once when the blueprint is created, and a hosted model and embeddings in production.
+17. The console on Netlify: `netlify.toml` building the Vite app and forwarding `/api` to the service on Render.
+18. n8n against the hosted service: the service address as a setting instead of a fixed local one, Slack buttons pointed at the hosted service, and a deployment guide.
 
 The lead follow-up and the console come first because they carry most of the video: a form submission, a Slack message within a minute, a broken run, a fix, a resend.
 
@@ -73,6 +77,32 @@ The lead follow-up and the console come first because they carry most of the vid
 - HubSpot free CRM, a free Slack workspace, Brevo free plan, Buffer free plan, Looker Studio.
 - GA4, Google Ads and Meta Ads start from invented CSV exports shaped like the real ones, behind the same ports as the live APIs.
 - Every vendor also has a fake adapter, so the whole demo runs offline with no accounts.
+
+## Production
+
+Hosted the same way as the owner's other projects: free plans first, everything built from Docker images and environment variables, so moving to AWS or Azure is configuration, not code.
+
+| Piece              | Free choice                               | AWS                         | Azure                                |
+| ------------------ | ----------------------------------------- | --------------------------- | ------------------------------------ |
+| Postgres, pgvector | Supabase, Frankfurt                       | RDS for PostgreSQL          | Azure Database for PostgreSQL        |
+| Automation service | Render free web service, Frankfurt        | ECS on Fargate              | Container Apps                       |
+| Console            | Netlify, forwarding `/api` to the service | S3 and CloudFront           | Static Web Apps                      |
+| n8n                | The owner's machine                       | A small EC2 or ECS instance | Container Apps with a minimum of one |
+| Model              | Gemini or Groq free tier                  | Bedrock                     | Azure AI Foundry                     |
+
+Settings:
+
+- `.env` holds the settings for running on the owner's machine, `.env.production` the real production values. Neither is committed.
+- `.env.production.example` is committed and describes every production setting, with no real values. The real ones are pasted into Render and Netlify and kept in a password manager.
+
+What the free plans cost in behaviour:
+
+- A free Render web service sleeps after 15 minutes without a request and takes about a minute to wake. The reply escalation check runs inside the service, so it only runs while the service is awake.
+- Render's 750 free hours a month are shared by every free service in the workspace. One service awake all month uses about 744, so this service is left to sleep rather than kept awake by a ping.
+- Netlify gives up on a forwarded request after about 26 seconds, so the first console request after the service has slept can fail and need a retry.
+- n8n needs to stay awake for its schedules, the inbox and the review polling, so it runs on the owner's machine until it gets a host that does not sleep.
+- Ollama does not run on the free host, so production uses a hosted model and hosted embeddings.
+- Supabase pauses a free project after a week without activity.
 
 ## Open questions
 
